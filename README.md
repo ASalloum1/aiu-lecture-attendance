@@ -32,4 +32,35 @@ Use the [pull request template](.github/pull_request_template.md) when a pull re
 
 ## Application Setup
 
-Application implementation starts with [issue #1](https://github.com/ASalloum1/aiu-lecture-attendance/issues/1). This preparation baseline contains requirements and working instructions, not a runnable Flutter application. Run and test instructions will be added with the application setup, using the project's actual configuration.
+Install Flutter matching the Dart SDK constraint in [pubspec.yaml](pubspec.yaml), an Android SDK/emulator or an iOS development environment, then run `flutter pub get`. Dependencies are locked in `pubspec.lock`.
+
+The first Android build may download the SDK/NDK components requested by [the Gradle configuration](android/app/build.gradle.kts). Flutter, package, and Gradle caches must be writable. Application runtime does not need these setup downloads or an internet connection.
+
+For a fresh local demonstration database, supply an external JSON file containing a nonempty `DEMO_PASSWORD` value (keep this file outside the repository and restrict access to it). Do not use a real staff password. Run:
+
+```bash
+flutter run --dart-define-from-file=/absolute/path/to/demo-defines.json
+```
+
+The four demonstration usernames are `admin`, `registrar`, `instructor`, and `supervisor`. They share the externally supplied demo password; each stored password hash has its own random salt. First launch creates the database and these accounts atomically. Reopening retains the data and never resets credentials. An empty/missing password rejects first-time database initialization. Compile-time defines are embedded in demo binaries, so do not distribute these builds with real credentials.
+
+The app opens in Arabic RTL, follows the system light/dark theme, and uses local SQLite without a network service. Signing out clears the in-memory session and navigation history. An administrator can create staff accounts from `المستخدمون` in the Drawer, using a username, full name, password, role, and optional email. Provided emails must contain `@` and a dot without spaces and must be unique within `users`, ignoring letter case; a student may use the same address separately. New accounts are active by default and can sign in after reopening the app. Every signed-in role can change its own password from `تغيير كلمة المرور` in the Drawer. Enter a nonempty new password and choose `حفظ كلمة المرور`; the salted hash persists, and the old password no longer signs in. A session ending or switching while hashing cancels the change. Academic operations, attendance operations, reports, and dashboard statistics belong to subsequent tickets; their destinations currently show an Arabic availability message, with access restricted by role.
+
+## Verification
+
+```bash
+flutter analyze
+flutter test test --dart-define-from-file=/absolute/path/to/demo-defines.json
+flutter test integration_test/auth_flow_test.dart -d emulator-5554 --no-uninstall \
+  --dart-define-from-file=/absolute/path/to/demo-defines.json
+flutter test integration_test/staff_account_flow_test.dart -d emulator-5554 --no-uninstall \
+  --dart-define-from-file=/absolute/path/to/demo-defines.json
+flutter test integration_test/password_change_flow_test.dart -d emulator-5554 --no-uninstall \
+  --dart-define-from-file=/absolute/path/to/demo-defines.json
+```
+
+The first-party Flutter integration runner drives the real Arabic UI with the native sqflite plugin. Use a dedicated test emulator without existing application data: Flutter installs a test build with the application's package ID and may replace an incompatible installation. `--no-uninstall` retains the test app after the run. Host SQLite contract checks use sqflite_common_ffi, not mocked persistence. Test fixtures use newly created system temporary directories and never open the normal application database. Keep their artifacts when investigating a failure. No model calls or AI replay cache are involved.
+
+On the current Linux test host, the emulator's Impeller/OpenGLES renderer crashes in host gfxstream. Native verification uses the runtime-only `--no-enable-impeller` option on the test commands above. This does not change application renderer defaults; default-renderer verification remains blocked on that host. Flutter warns that the opt-out is deprecated. Verify offline operation with airplane mode on and Wi-Fi/mobile data off on the dedicated test emulator.
+
+Android package: `edu.aiu.aiu_lecture_attendance`. iOS bundle identifier: `edu.aiu.aiuLectureAttendance`. iOS requires verification on Apple tooling.
