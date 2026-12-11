@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config/app_destination.dart';
 import '../models/user.dart';
@@ -39,64 +40,72 @@ class AppShell extends StatelessWidget {
           ),
         ],
       ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Row(
-                    children: [
-                      const IconChip(icon: Icons.person_rounded, size: 24),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.fullName,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              user.role.label,
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(indent: 16, endIndent: 16),
-                const SizedBox(height: 8),
-                for (final item in AppDestination.values.where(
-                  (d) => d.allows(user.role),
-                ))
+      // The Drawer covers the AppBar's status bar region, so it sets status
+      // bar icons that contrast with its own background.
+      drawer: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _statusBarOver(
+          Theme.of(context).drawerTheme.backgroundColor ??
+              Theme.of(context).colorScheme.surface,
+        ),
+        child: Drawer(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 2,
-                    ),
-                    child: ListTile(
-                      key: Key('menu${item.path}'),
-                      leading: Icon(item.icon),
-                      title: Text(item.title),
-                      selected: item == destination,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).pushReplacementNamed(item.path);
-                      },
+                    padding: const EdgeInsets.all(24),
+                    child: Row(
+                      children: [
+                        const IconChip(icon: Icons.person_rounded, size: 24),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.fullName,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                user.role.label,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                const SizedBox(height: 8),
-              ],
+                  const Divider(indent: 16, endIndent: 16),
+                  const SizedBox(height: 8),
+                  for (final item in AppDestination.values.where(
+                    (d) => d.allows(user.role),
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 2,
+                      ),
+                      child: ListTile(
+                        key: Key('menu${item.path}'),
+                        leading: Icon(item.icon),
+                        title: Text(item.title),
+                        selected: item == destination,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).pushReplacementNamed(item.path);
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
           ),
         ),
@@ -171,3 +180,16 @@ class AppShell extends StatelessWidget {
     );
   }
 }
+
+SystemUiOverlayStyle _statusBarOver(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.light
+    ? const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      )
+    : const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      );

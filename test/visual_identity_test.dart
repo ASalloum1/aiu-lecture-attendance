@@ -270,6 +270,41 @@ void main() {
       });
     });
 
+    testWidgets('status bar icons contrast with the open Drawer', (
+      tester,
+    ) async {
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      addTearDown(tester.view.reset);
+      // Phone size: the status bar is sampled at the top centre, which the
+      // 304dp Drawer covers on a phone.
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      await tester.runAsync(() async {
+        for (final brightness in Brightness.values) {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          await start(tester);
+          await signIn(tester, 'admin', _password);
+          await waitFor(tester, find.byKey(const Key('staff-home')));
+          await tester.tap(find.byKey(const Key('drawer-open')));
+          await tester.pumpAndSettle();
+          await Future<void>.delayed(Duration.zero);
+          final drawer = Theme.of(tester.element(find.byType(Drawer)));
+          final background = drawer.drawerTheme.backgroundColor!;
+          expect(
+            SystemChrome.latestStyle?.statusBarIconBrightness,
+            ThemeData.estimateBrightnessForColor(background) == Brightness.light
+                ? Brightness.dark
+                : Brightness.light,
+            reason: brightness.name,
+          );
+          Navigator.of(tester.element(find.byType(Drawer))).pop();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('logout')));
+          await tester.pumpAndSettle();
+        }
+      });
+    });
+
     testWidgets('login, staff and password fields keep visible labels', (
       tester,
     ) async {
