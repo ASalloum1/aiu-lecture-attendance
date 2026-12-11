@@ -1,0 +1,86 @@
+# Project Working Agreement
+
+These instructions apply to every team member and AI assistant working in this repository.
+
+## Project Scope and Requirements
+
+- Project: university lecture management and student attendance tracking.
+- Use the university project requirements PDF as the source of truth for scope and application behavior. If it is unavailable, ask for it before making requirements-dependent changes.
+- If a user request conflicts with the PDF, explain the conflict and wait for clarification before making any changes. Do not silently override the requirements.
+- Implement the specified requirements without adding features outside the agreed scope.
+- Required technologies: Flutter, Dart, and a local SQLite database.
+- The application has Arabic interfaces with RTL support, and its core features work offline. English repository documentation does not change the application's language requirements.
+- Read the existing code and conventions before editing. Use the simplest solution that fully satisfies the requirements.
+
+## Required Tools and Setup
+
+- Use GitHub MCP for GitHub operations and `ui-ux-pro-max` for interface design, implementation, and UX review.
+- Before the relevant work, check whether these capabilities are already available. If either is missing, set it up using the active assistant's supported installation mechanism and the verified upstream instructions below. Reuse existing installations and preserve existing configuration.
+- Complete supported setup steps yourself. Request user involvement only for required sign-in, permissions, or steps the environment cannot perform. Report a setup blocker instead of claiming an unavailable capability is ready.
+- Setup permission does not authorize commits, pushes, pull requests, or merges.
+
+### GitHub MCP
+
+- Use the [official GitHub MCP server](https://github.com/github/github-mcp-server). Follow its current setup instructions for the actual AI client and operating system; do not assume a particular editor or configuration format.
+- If no GitHub MCP connection exists, configure the official server in that client's supported MCP settings. Prefer the hosted server when the client supports it; otherwise follow the documented local setup.
+- Keep authentication secrets outside the repository and committed configuration. Let the user complete any required account authorization.
+- Verify setup with a read-only request against the intended repository and confirm the account has the access required for the requested task. A configuration entry alone is not proof of a working connection.
+- Use GitHub MCP for repository, issue, pull request, and review operations. Use local Git commands for working-tree changes and branch management. Do not silently substitute GitHub CLI if MCP is unavailable.
+
+### UI/UX Guidance
+
+- Use `ui-ux-pro-max` as this project's visual-design skill. Load its `SKILL.md` before UI work and follow guidance appropriate to Flutter, Arabic, and RTL.
+- If it is missing, install it from the [upstream project](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), following its current instructions for the active assistant. Use a supported skill location without overwriting an existing installation or customizing a copy.
+- Verify that the assistant can discover and read the installed skill, and that any scripts needed for the task run successfully. If a new session is required, report that requirement before claiming the skill is active.
+- Before frontend design work, read `frontend-skill.md` in the existing decisions directory, or `decisions/frontend-skill.md` if no decisions directory exists. On first design use, record `ui-ux-pro-max`, the date, and the reason: Flutter interface design and Arabic/RTL usability. Reuse it for later UI tasks; change it only at the user's explicit request.
+- Skill recommendations must stay within the university requirements and the established stack.
+
+## Branches and Merge Flow
+
+- `main`: stable versions ready for submission.
+- `sandbox`: integration of the team's work and verification before a release.
+- Task branches: one independent branch per task, created from the latest `sandbox`.
+- Use descriptive names, such as `feature/student-management`, `fix/attendance-duplicate`, or `docs/project-report`.
+- Task pull requests must target `sandbox`.
+- Release pull requests must go from `sandbox` to `main`.
+- Workflow: `task branch -> sandbox -> main`.
+- Make changes and commits on task branches. Do not work or commit directly on `main` or `sandbox`.
+- If a required branch is missing, stop and ask the user before substituting another branch or changing the workflow.
+
+## Task Workflow
+
+1. Inspect the current branch and Git status before editing. Preserve existing changes and keep teammates' work outside your task.
+2. Understand the request, read the relevant files, and define verifiable acceptance checks before implementation.
+3. Use a separate branch appropriate for the task, based on the latest `sandbox`, without overwriting existing work.
+4. Make only the necessary changes while preserving the agreed technologies and architecture.
+5. Run the relevant checks and inspect the diff for unrelated changes, secrets, and temporary files.
+6. Report the changes, checks executed, and results. Explicitly identify remaining issues and checks that could not be run.
+7. Commit, push, or open a pull request only when the user requests it. Permission to edit files does not authorize publishing or merging.
+
+## Review and Merge
+
+- When commits are requested, keep each commit focused on one task with a clear subject.
+- Before proposing a task merge into `sandbox`, update the task branch with the latest `sandbox`, resolve conflicts while preserving the team's work, and rerun affected checks.
+- Use `.github/pull_request_template.md` for pull request descriptions. Include the change, verification evidence, and remaining limitations or issues.
+- Another team member reviews each change before merging. Review the integrated application before releasing `sandbox` to `main`.
+- Merge into `main` only for an agreed release after the required checks pass.
+- Verify local Git remotes with Git. Use the configured GitHub MCP connection to confirm the corresponding repository, access, and branch protection settings rather than assuming they exist.
+
+## Implementation Quality and Verification
+
+- Reuse existing components and follow the project's structure, naming conventions, and state management approach.
+- Preserve SQLite relationships and constraints. Validate permissions and inputs when implementing the related features.
+- Keep plaintext passwords and secrets out of source code, Git files, and logs.
+- Use layout properties appropriate for RTL and verify Arabic text and error messages.
+- Run static analysis and relevant tests using the project's actual configuration once it exists.
+- Verify every new user-facing feature or changed end-to-end flow with end-to-end tests in the project's established framework.
+- When adding or changing a test as evidence, observe it fail before the fix or when the behavior it protects is deliberately broken, then pass after correction.
+- Do not disable tests or weaken assertions to hide failures. Report unrun checks and their blockers.
+
+## Protecting the Team's Work
+
+- Obtain explicit permission before deleting files or directories, or running Git or database operations that could cause data loss.
+- Do not run `reset --hard`, `clean`, force pushes, or branch deletions without permission for the specific operation.
+- Preserve unrelated changes. Ask when resolving a conflict would require changing a teammate's work or expanding the task's scope.
+- Record consequential architecture, data ownership, or service decisions in the existing decision log, or in `decisions/` when needed.
+- Update this file when the agreed workflow changes. Keep tool settings and commands in their authoritative configuration files.
