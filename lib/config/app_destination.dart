@@ -19,7 +19,6 @@ enum AppDestination {
   ]),
   instructors('/instructors', 'المدرسون', Icons.school_outlined, [
     UserRole.admin,
-    UserRole.registrar,
   ]),
   subjects('/subjects', 'المواد الدراسية', Icons.menu_book_outlined, [
     UserRole.admin,

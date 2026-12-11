@@ -173,7 +173,6 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
       '/home',
       '/password',
       '/students',
-      '/instructors',
       '/subjects',
       '/sections',
       '/enrollments',
