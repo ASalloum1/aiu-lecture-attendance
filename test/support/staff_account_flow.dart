@@ -220,6 +220,40 @@ void staffAccountFlowTests({bool checkResponsiveLayout = false}) {
     },
   );
 
+  testWidgets('users email duplicates are detected regardless of letter case', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await start(tester);
+      await signIn(tester, 'admin', _password);
+      await openAccounts(tester);
+      await fillAccount(tester, email: 'Case@Example.test');
+      await selectRole(tester, 'المدرس');
+      await saveAccount(tester);
+      expect(find.text('تم إنشاء الحساب بنجاح.'), findsOneWidget);
+      await fillAccount(
+        tester,
+        username: 'case-duplicate',
+        email: 'case@example.TEST',
+      );
+      await selectRole(tester, 'المشرف');
+      await saveAccount(tester);
+      expect(find.text('البريد الإلكتروني مستخدم بالفعل'), findsOneWidget);
+      expect(
+        await db.query(
+          'users',
+          columns: ['username', 'email'],
+          where: 'username IN (?, ?)',
+          whereArgs: ['new-staff', 'case-duplicate'],
+        ),
+        [
+          {'username': 'new-staff', 'email': 'Case@Example.test'},
+        ],
+        reason: 'Only the first account exists, with its email as entered',
+      );
+    });
+  });
+
   testWidgets(
     'anonymous and non-admin users cannot create through UI or service',
     (tester) async {

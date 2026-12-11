@@ -45,7 +45,7 @@ class UserDao {
         (await txn.query(
           'users',
           columns: ['id'],
-          where: 'email = ?',
+          where: 'lower(email) = lower(?)',
           whereArgs: [email],
           limit: 1,
         )).isNotEmpty) {
