@@ -5,12 +5,20 @@ These instructions apply to every team member and AI assistant working in this r
 ## Project Scope and Requirements
 
 - Project: university lecture management and student attendance tracking.
-- Use the university project requirements PDF as the source of truth for scope and application behavior. If it is unavailable, ask for it before making requirements-dependent changes.
+- Use `docs/requirements/project-requirements.pdf` as the source of truth for scope and application behavior. If it is unavailable, ask for it before making requirements-dependent changes.
 - If a user request conflicts with the PDF, explain the conflict and wait for clarification before making any changes. Do not silently override the requirements.
-- Implement the specified requirements without adding features outside the agreed scope.
+- Treat the PDF as fixed scope. Move directly from requirement mapping to implementation and verification; add no features outside the agreed requirements.
+- Ask targeted questions only for missing, ambiguous, or conflicting information needed for implementation.
 - Required technologies: Flutter, Dart, and a local SQLite database.
 - The application has Arabic interfaces with RTL support, and its core features work offline. English repository documentation does not change the application's language requirements.
 - Read the existing code and conventions before editing. Use the simplest solution that fully satisfies the requirements.
+
+## Workflow References
+
+- Follow the procedures documented in this repository directly.
+- Track implementation tasks in GitHub Issues. For requests such as `implement #123`, follow the assigned-issue procedure in `docs/agents/issue-tracker.md`. Run planning and assignment steps only when explicitly requested.
+- Use the standard issue labels defined in `docs/agents/triage-labels.md`.
+- Use a single root `GLOSSARY.md` and `docs/adr/` for domain terminology and consequential implementation decisions. See `docs/agents/domain.md`.
 
 ## Required Tools and Setup
 
@@ -50,7 +58,7 @@ These instructions apply to every team member and AI assistant working in this r
 ## Task Workflow
 
 1. Inspect the current branch and Git status before editing. Preserve existing changes and keep teammates' work outside your task.
-2. Understand the request, read the relevant files, and define verifiable acceptance checks before implementation.
+2. For an issue implementation request, read the issue, its comments, its parent specification issue, and the relevant code. Use the existing acceptance checks and define any additional verification needed for that issue before implementation.
 3. Use a separate branch appropriate for the task, based on the latest `sandbox`, without overwriting existing work.
 4. Make only the necessary changes while preserving the agreed technologies and architecture.
 5. Run the relevant checks and inspect the diff for unrelated changes, secrets, and temporary files.
@@ -82,5 +90,5 @@ These instructions apply to every team member and AI assistant working in this r
 - Obtain explicit permission before deleting files or directories, or running Git or database operations that could cause data loss.
 - Do not run `reset --hard`, `clean`, force pushes, or branch deletions without permission for the specific operation.
 - Preserve unrelated changes. Ask when resolving a conflict would require changing a teammate's work or expanding the task's scope.
-- Record consequential architecture, data ownership, or service decisions in the existing decision log, or in `decisions/` when needed.
+- Record consequential architecture, data ownership, or service decisions in `docs/adr/`, following `docs/agents/domain.md`.
 - Update this file when the agreed workflow changes. Keep tool settings and commands in their authoritative configuration files.
