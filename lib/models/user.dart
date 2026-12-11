@@ -1,5 +1,10 @@
 enum UserRole { admin, registrar, instructor, supervisor }
 
+class AccountCreationException implements Exception {
+  const AccountCreationException(this.message);
+  final String message;
+}
+
 class User {
   const User({
     required this.id,

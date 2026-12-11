@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../database/user_dao.dart';
 import '../models/user.dart';
+import 'account_validation.dart';
 import 'password_hash.dart';
 
 class AuthService extends ChangeNotifier {
@@ -36,5 +37,38 @@ class AuthService extends ChangeNotifier {
   void logout() {
     _currentUser = null;
     notifyListeners();
+  }
+
+  Future<void> createAccount({
+    required String username,
+    required String fullName,
+    required String password,
+    String email = '',
+    required UserRole? role,
+  }) async {
+    final administrator = _currentUser;
+    if (administrator?.role != UserRole.admin) {
+      throw const AccountCreationException('ليس لديك صلاحية لإنشاء حساب.');
+    }
+    for (final error in [
+      AccountValidation.username(username),
+      AccountValidation.fullName(fullName),
+      AccountValidation.password(password),
+      AccountValidation.email(email),
+      AccountValidation.role(role),
+    ]) {
+      if (error != null) throw AccountCreationException(error);
+    }
+    final hash = await PasswordHash.create(password);
+    if (_currentUser != administrator) {
+      throw const AccountCreationException('ليس لديك صلاحية لإنشاء حساب.');
+    }
+    await UserDao(database).createAccount(
+      username: username.trim(),
+      fullName: fullName.trim(),
+      passwordHash: hash,
+      email: email,
+      role: role!,
+    );
   }
 }
