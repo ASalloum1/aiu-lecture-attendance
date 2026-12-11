@@ -81,12 +81,20 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text('أدخل كلمة مرور جديدة لحسابك.'),
+        Text(
+          'أدخل كلمة مرور جديدة لحسابك.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 24),
         TextFormField(
           key: const Key('new-password'),
           controller: _password,
-          decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة'),
+          decoration: const InputDecoration(
+            labelText: 'كلمة المرور الجديدة',
+            prefixIcon: Icon(Icons.lock_outline_rounded),
+          ),
           validator: AccountValidation.password,
           errorBuilder: (context, error) => Text(
             error,
@@ -125,7 +133,7 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
                     semanticsLabel: 'جارٍ تغيير كلمة المرور',
                   ),
                 )
-              : const Icon(Icons.lock_outline),
+              : const Icon(Icons.lock_reset_rounded),
           label: const Text('حفظ كلمة المرور'),
         ),
       ],

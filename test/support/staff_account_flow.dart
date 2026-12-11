@@ -353,6 +353,9 @@ Future<void> fillAccount(
     await tester.ensureVisible(find.byKey(Key(key)));
     await tester.enterText(find.byKey(Key(key)), value);
   }
+  // Text entry reveals the caret with an animated scroll
+  // (DrivenScrollActivity), which ignores pointers until it finishes.
+  await tester.pumpAndSettle();
 }
 
 Future<void> selectRole(WidgetTester tester, String label) async {

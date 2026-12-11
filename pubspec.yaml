@@ -21,3 +21,8 @@ dev_dependencies:
   sqflite_common_ffi: ^2.4.0
 flutter:
   uses-material-design: true
+  fonts:
+    # Readex Pro variable font (wght 160-700), SIL OFL 1.1: assets/fonts/readex_pro/OFL.txt
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/readex_pro/ReadexPro-Variable.ttf

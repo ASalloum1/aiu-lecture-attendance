@@ -98,12 +98,20 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text('جميع الحقول مطلوبة باستثناء البريد الإلكتروني.'),
+        Text(
+          'جميع الحقول مطلوبة باستثناء البريد الإلكتروني.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 24),
         TextFormField(
           key: const Key('staff-username'),
           controller: _username,
-          decoration: const InputDecoration(labelText: 'اسم المستخدم'),
+          decoration: const InputDecoration(
+            labelText: 'اسم المستخدم',
+            prefixIcon: Icon(Icons.person_outline_rounded),
+          ),
           textInputAction: TextInputAction.next,
           autocorrect: false,
           validator: AccountValidation.username,
@@ -112,7 +120,10 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
         TextFormField(
           key: const Key('staff-full-name'),
           controller: _fullName,
-          decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+          decoration: const InputDecoration(
+            labelText: 'الاسم الكامل',
+            prefixIcon: Icon(Icons.badge_outlined),
+          ),
           textInputAction: TextInputAction.next,
           validator: AccountValidation.fullName,
         ),
@@ -120,7 +131,10 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
         TextFormField(
           key: const Key('staff-password'),
           controller: _password,
-          decoration: const InputDecoration(labelText: 'كلمة المرور'),
+          decoration: const InputDecoration(
+            labelText: 'كلمة المرور',
+            prefixIcon: Icon(Icons.lock_outline_rounded),
+          ),
           textInputAction: TextInputAction.next,
           obscureText: true,
           autocorrect: false,
@@ -134,6 +148,7 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
           controller: _email,
           decoration: const InputDecoration(
             labelText: 'البريد الإلكتروني (اختياري)',
+            prefixIcon: Icon(Icons.mail_outline_rounded),
           ),
           errorBuilder: (context, error) => Text(
             error,
@@ -183,7 +198,7 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
                     semanticsLabel: 'جارٍ إنشاء الحساب',
                   ),
                 )
-              : const Icon(Icons.person_add_outlined),
+              : const Icon(Icons.person_add_alt_1_rounded),
           label: const Text('إنشاء الحساب'),
         ),
       ],
