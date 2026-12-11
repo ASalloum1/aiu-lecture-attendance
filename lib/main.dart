@@ -21,13 +21,21 @@ Future<void> launchApp({String? databasePath}) async {
   }
 }
 
-Widget _startup({bool failed = false}) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  locale: const Locale('ar'),
-  supportedLocales: const [Locale('ar')],
-  localizationsDelegates: GlobalMaterialLocalizations.delegates,
-  theme: AppTheme.light,
-  darkTheme: AppTheme.dark,
+/// Shared Arabic RTL locale and «سَكينة» theme for every MaterialApp.
+MaterialApp _arabicApp({Widget? home, RouteFactory? onGenerateRoute}) =>
+    MaterialApp(
+      title: 'إدارة المحاضرات والحضور',
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      home: home,
+      onGenerateRoute: onGenerateRoute,
+    );
+
+Widget _startup({bool failed = false}) => _arabicApp(
   home: Scaffold(
     body: SafeArea(
       child: Center(
@@ -51,14 +59,7 @@ class AttendanceApp extends StatelessWidget {
   final AuthService auth;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'إدارة المحاضرات والحضور',
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('ar'),
-    supportedLocales: const [Locale('ar')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
+  Widget build(BuildContext context) => _arabicApp(
     onGenerateRoute: (settings) => AppRoutes.generate(settings, auth),
   );
 }
