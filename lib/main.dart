@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'database/database_helper.dart';
+import 'services/auth_service.dart';
+import 'config/app_routes.dart';
+import 'theme/app_theme.dart';
+
+Future<void> main() => launchApp();
+
+Future<void> launchApp({String? databasePath}) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(_startup());
+  try {
+    final db = await DatabaseHelper.open(path: databasePath);
+    runApp(AttendanceApp(auth: AuthService(db)));
+  } catch (_) {
+    // Do not log database statements or configuration containing credentials.
+    debugPrint('main: database initialization failed');
+    runApp(_startup(failed: true));
+  }
+}
+
+Widget _startup({bool failed = false}) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  locale: const Locale('ar'),
+  supportedLocales: const [Locale('ar')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: AppTheme.light,
+  darkTheme: AppTheme.dark,
+  home: Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: failed
+              ? const Text(
+                  'تعذر فتح قاعدة البيانات المحلية. يرجى التحقق من إعداد التطبيق ثم إعادة تشغيله.',
+                )
+              : const CircularProgressIndicator(
+                  semanticsLabel: 'جارٍ فتح قاعدة البيانات المحلية',
+                ),
+        ),
+      ),
+    ),
+  ),
+);
+
+class AttendanceApp extends StatelessWidget {
+  const AttendanceApp({super.key, required this.auth});
+  final AuthService auth;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'إدارة المحاضرات والحضور',
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('ar'),
+    supportedLocales: const [Locale('ar')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    onGenerateRoute: (settings) => AppRoutes.generate(settings, auth),
+  );
+}
