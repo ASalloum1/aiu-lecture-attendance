@@ -37,11 +37,11 @@ Use the complete user flow through the application interface and the real local 
 
 Use focused database checks for schema constraints that cannot be established reliably from a screen alone. Do not treat implementation details or mocked persistence as proof of the required behavior. No application code or existing application tests are present when these specifications are written; a test framework has not been selected here.
 
-## Unresolved Details
+## Clarified Details
 
 ### C1: Email Uniqueness
 
-PDF page 12 requires non-duplicate email addresses, but the supplied users and students table definitions do not declare their email columns UNIQUE. The document does not specify whether uniqueness is per table or shared across user and student records. Confirm that scope before implementing duplicate-email checks. Do not silently drop the written requirement or invent a new database constraint.
+Resolved by the user on 2026-12-11: provided email addresses must be unique within each table separately (`users` and `students`). The same email may appear once in each table. Enforce this through application validation while preserving the supplied SQLite definitions, which do not declare email columns UNIQUE. See [the decision](../adr/0001-email-uniqueness.md).
 
 ### C2: Attendance and Absence Percentages
 

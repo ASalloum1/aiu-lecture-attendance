@@ -59,7 +59,7 @@ Staff account authentication, student enrollment writes, lecture management, att
 - Depends on specification 01 for the local database, staff accounts, permissions, and shared interface.
 - Complete FR10 integration with the records produced by specifications 03 and 04.
 - Each contributor supplies tests, screen captures, and a contribution description for their own implementation.
-- Resolve C1 before implementing student duplicate-email validation.
+- Apply resolved C1: reject duplicate provided emails within students; an email in users alone does not prevent a student record.
 
 ## Implementation Sub-issues
 

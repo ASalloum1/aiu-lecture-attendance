@@ -2,7 +2,7 @@
 
 Status: approved and published as [SPEC 01, issue #21](https://github.com/ASalloum1/aiu-lecture-attendance/issues/21).
 
-Source: [university requirements PDF](../requirements/project-requirements.pdf), pages 1-2, 4-12, and the first work package on page 13. Shared scope, testing rules, and unresolved detail C1 are defined in the [specification index](README.md).
+Source: [university requirements PDF](../requirements/project-requirements.pdf), pages 1-2, 4-12, and the first work package on page 13. Shared scope, testing rules, and resolved clarification C1 are defined in the [specification index](README.md).
 
 ## Problem Statement
 
@@ -49,7 +49,7 @@ All eight tables use an auto-incrementing integer id primary key. Follow the sou
 
 - Enable foreign keys. All supplied foreign keys use restricted deletion except the optional attendance recording-user reference, which is set to null when that referenced user is deleted. This database rule does not introduce a user-deletion feature.
 - Preserve the source indexes on student number, subject code, section instructor, enrollment section/status, lecture section/date, attendance student/status, and attendance lecture.
-- The complete SQL definitions in the source remain authoritative for types, nullability, and defaults. Unresolved email uniqueness is not silently added to or removed from that contract.
+- The complete SQL definitions in the source remain authoritative for types, nullability, and defaults. C1 requires per-table email validation without adding SQLite email constraints.
 
 ## Testing Decisions
 
@@ -57,7 +57,7 @@ Use the approved application-to-SQLite boundary and observable outcomes. Verify:
 
 - **FR1:** Correct credentials open the permitted application area; incorrect credentials do not open it.
 - **FR2:** The four roles receive the access described in the PDF; a role cannot use functions outside its responsibilities.
-- **FR3:** An authorized user can save a valid account; duplicate usernames and missing required details are rejected with suitable messages. Verify email uniqueness after C1 is resolved.
+- **FR3:** An authorized user can save a valid account; duplicate usernames and missing required details are rejected with suitable messages. Reject duplicate provided emails within users; an email in students alone does not prevent account creation (C1).
 - **FR4:** Logout returns to login and ends access through the previous session.
 - **FR5:** After a successful password change, the new password works and the old password no longer authenticates that account.
 - The application initializes the eight-table database, retains saved data after reopening, and operates locally without a network connection.
@@ -74,7 +74,7 @@ Student, instructor, subject, section, enrollment, lecture, attendance, and repo
 
 - This specification has no preceding application specification and is the first implementation section.
 - Supply the foundation and database contract needed by the remaining specifications. The sub-issues below track the approved implementation scope.
-- Resolve C1 for account email uniqueness before implementing that part of account validation.
+- Apply resolved C1 for account email uniqueness, as recorded in the specification index.
 
 ## Implementation Sub-issues
 
