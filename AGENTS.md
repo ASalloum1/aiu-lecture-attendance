@@ -81,7 +81,6 @@ These instructions apply to every team member and AI assistant working in this r
 - Keep plaintext passwords and secrets out of source code, Git files, and logs.
 - Use layout properties appropriate for RTL and verify Arabic text and error messages.
 - Run static analysis and relevant tests using the project's actual configuration once it exists.
-- For application setup or checks, read `README.md`'s Application Setup and Verification sections and follow their external-credential and dedicated-device workflow.
 - Verify every new user-facing feature or changed end-to-end flow with end-to-end tests in the project's established framework.
 - When adding or changing a test as evidence, observe it fail before the fix or when the behavior it protects is deliberately broken, then pass after correction.
 - Do not disable tests or weaken assertions to hide failures. Report unrun checks and their blockers.
