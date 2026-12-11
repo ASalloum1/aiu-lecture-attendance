@@ -16,6 +16,15 @@ class UserDao {
     return rows.isEmpty ? null : rows.single;
   }
 
+  Future<bool> changePassword(int userId, String passwordHash) async =>
+      await database.update(
+        'users',
+        {'password_hash': passwordHash},
+        where: 'id = ? AND is_active = 1',
+        whereArgs: [userId],
+      ) ==
+      1;
+
   Future<void> createAccount({
     required String username,
     required String fullName,

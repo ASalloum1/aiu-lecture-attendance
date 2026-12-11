@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_destination.dart';
 import '../models/user.dart';
 import '../screens/auth/create_account_form.dart';
+import '../screens/auth/change_password_form.dart';
 import '../services/auth_service.dart';
 
 class AppShell extends StatelessWidget {
@@ -90,6 +91,8 @@ class AppShell extends StatelessWidget {
                     )
                   : destination == AppDestination.users
                   ? CreateAccountForm(auth: auth)
+                  : destination == AppDestination.password
+                  ? ChangePasswordForm(key: ObjectKey(user), auth: auth)
                   : destination == AppDestination.home
                   ? Column(
                       key: const Key('staff-home'),

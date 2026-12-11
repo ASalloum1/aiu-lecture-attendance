@@ -39,6 +39,28 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> changePassword(String password) async {
+    final user = _currentUser;
+    if (user == null) {
+      throw const PasswordChangeException(
+        'يرجى تسجيل الدخول لتغيير كلمة المرور.',
+      );
+    }
+    final error = AccountValidation.password(password);
+    if (error != null) throw PasswordChangeException(error);
+    final hash = await PasswordHash.create(password);
+    if (_currentUser != user) {
+      throw const PasswordChangeException(
+        'انتهت الجلسة. يرجى تسجيل الدخول والمحاولة مرة أخرى.',
+      );
+    }
+    if (!await UserDao(database).changePassword(user.id, hash)) {
+      throw const PasswordChangeException(
+        'تعذر تغيير كلمة المرور لهذا الحساب.',
+      );
+    }
+  }
+
   Future<void> createAccount({
     required String username,
     required String fullName,
