@@ -31,6 +31,14 @@ MaterialApp _arabicApp({Widget? home, RouteFactory? onGenerateRoute}) =>
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      // Text follows the system size up to 1.5× (docs/adr/0004): larger
+      // factors broke the Arabic form layout. Nonlinear platform scaling
+      // passes through unchanged below the cap.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 1.0,
+        maxScaleFactor: 1.5,
+        child: child!,
+      ),
       home: home,
       onGenerateRoute: onGenerateRoute,
     );

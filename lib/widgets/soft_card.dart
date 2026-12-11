@@ -19,7 +19,10 @@ class SoftCard extends StatelessWidget {
       ),
       child: Material(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: radius,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: decor.cardBorder,
+        ),
         child: Padding(padding: const EdgeInsets.all(20), child: child),
       ),
     );

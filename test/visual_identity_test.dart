@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:aiu_lecture_attendance/config/app_destination.dart';
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
 import 'package:aiu_lecture_attendance/services/auth_service.dart';
 import 'package:aiu_lecture_attendance/theme/app_theme.dart';
+import 'package:aiu_lecture_attendance/widgets/soft_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -54,6 +58,21 @@ ThemeData _theme(Brightness b) =>
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
+
+  // Host tests otherwise lay out text in the test font; large-text layout
+  // and icon glyph checks need the real bundled fonts.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+    for (final family in manifest.cast<Map>()) {
+      final loader = FontLoader(family['family'] as String);
+      for (final font in family['fonts'] as List) {
+        loader.addFont(rootBundle.load((font as Map)['asset'] as String));
+      }
+      await loader.load();
+    }
+  });
 
   for (final brightness in Brightness.values) {
     group('${brightness.name} theme', () {
@@ -305,59 +324,389 @@ void main() {
       });
     });
 
-    testWidgets('login, staff and password fields keep visible labels', (
+    testWidgets('platform text scale is clamped to 1.0–1.5× in every route', (
       tester,
     ) async {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      Future<void> expectLabels(Map<String, String> fields) async {
-        for (final MapEntry(key: key, value: label) in fields.entries) {
-          final field = find.byKey(Key(key));
-          await tester.ensureVisible(field);
-          if (key != 'staff-role') await tester.enterText(field, 'x');
-          await tester.pumpAndSettle();
-          final decorator = find.descendant(
-            of: field,
-            matching: find.byType(InputDecorator),
+      double scaleOf(Finder finder) =>
+          MediaQuery.textScalerOf(tester.element(finder)).scale(10);
+      await tester.runAsync(() async {
+        for (final (platform, expected) in [
+          (3.2, 15.0),
+          (1.2, 12.0),
+          (0.8, 10.0),
+        ]) {
+          tester.platformDispatcher.textScaleFactorTestValue = platform;
+          await start(tester);
+          expect(
+            scaleOf(find.byKey(const Key('username'))),
+            expected,
+            reason: 'login at platform $platform×',
           );
-          final decoration = tester.widget<InputDecorator>(decorator);
-          expect(decoration.decoration.labelText, label, reason: key);
-          expect(decoration.decoration.filled, isTrue, reason: key);
-          final shown = find.descendant(of: field, matching: find.text(label));
-          expect(shown, findsOneWidget, reason: key);
-          expect(tester.getSize(shown).height, greaterThan(0), reason: key);
         }
+        tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+        await start(tester);
+        await signIn(tester, 'admin', _password);
+        await waitFor(tester, find.byKey(const Key('staff-home')));
+        expect(scaleOf(find.byKey(const Key('staff-home'))), 15);
+        await tester.tap(find.byKey(const Key('drawer-open')));
+        await tester.pumpAndSettle();
+        expect(scaleOf(find.byKey(const Key('menu/users'))), 15);
+        await tester.tap(find.byKey(const Key('menu/users')));
+        await tester.pumpAndSettle();
+        // The dropdown menu is a separate route above the form.
+        await tester.ensureVisible(find.byKey(const Key('staff-role')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('staff-role')));
+        await tester.pumpAndSettle();
+        expect(scaleOf(find.text('المدرس').last), 15);
+      });
+    });
+
+    testWidgets(
+      'labels sit above every field and never truncate at the 1.5× cap',
+      (tester) async {
+        _phone(tester);
+        final semantics = tester.ensureSemantics();
+        Future<void> expectLabels(Map<String, String> fields) async {
+          for (final MapEntry(key: key, value: label) in fields.entries) {
+            final field = find.byKey(Key(key));
+            for (final typed in [false, true]) {
+              if (typed && key != 'staff-role') {
+                await tester.ensureVisible(field);
+                await tester.enterText(field, 'x');
+              }
+              await tester.ensureVisible(field);
+              await tester.pumpAndSettle();
+              final why = '$key typed=$typed';
+              final decorator = find.descendant(
+                of: field,
+                matching: find.byType(InputDecorator),
+              );
+              final decoration = tester.widget<InputDecorator>(decorator);
+              expect(decoration.decoration.filled, isTrue, reason: why);
+              // Not a floating label or placeholder inside the field.
+              expect(
+                find.descendant(of: field, matching: find.text(label)),
+                findsNothing,
+                reason: why,
+              );
+              final shown = find.text(label);
+              expect(shown, findsOneWidget, reason: why);
+              expect(
+                tester.getBottomLeft(shown).dy,
+                lessThanOrEqualTo(tester.getTopLeft(field).dy),
+                reason: '$why: label above its field',
+              );
+              expect(
+                tester.getTopLeft(shown).dx,
+                greaterThanOrEqualTo(tester.getTopLeft(field).dx - 0.5),
+                reason: why,
+              );
+              expect(
+                tester.getTopRight(shown).dx,
+                lessThanOrEqualTo(tester.getTopRight(field).dx + 0.5),
+                reason: why,
+              );
+              final paragraph = tester.renderObject<RenderParagraph>(shown);
+              expect(paragraph.maxLines, isNull, reason: why);
+              expect(paragraph.overflow, isNot(TextOverflow.ellipsis));
+              expect(paragraph.didExceedMaxLines, isFalse, reason: why);
+              expect(paragraph.textScaler.scale(10), 15, reason: why);
+              expect(tester.getSize(shown).height, greaterThan(0));
+              // One accessible node announces the label, on the field itself.
+              expect(
+                tester.getSemantics(field),
+                isSemantics(label: label),
+                reason: why,
+              );
+              expect(_nodesLabelled(tester, label), 1, reason: why);
+            }
+          }
+        }
+
+        await tester.runAsync(() async {
+          for (final brightness in Brightness.values) {
+            tester.platformDispatcher.platformBrightnessTestValue = brightness;
+            await start(tester);
+            await expectLabels({
+              'username': 'اسم المستخدم',
+              'password': 'كلمة المرور',
+            });
+            await signIn(tester, 'admin', _password);
+            await waitFor(tester, find.byKey(const Key('staff-home')));
+            await openAccounts(tester);
+            await expectLabels({
+              'staff-username': 'اسم المستخدم',
+              'staff-full-name': 'الاسم الكامل',
+              'staff-password': 'كلمة المرور',
+              'staff-email': 'البريد الإلكتروني (اختياري)',
+              'staff-role': 'نوع المستخدم',
+            });
+            // The validation error stays under its own field.
+            final username = find.byKey(const Key('staff-username'));
+            await tester.ensureVisible(username);
+            await tester.enterText(username, '');
+            await saveAccount(tester);
+            await tester.ensureVisible(username);
+            await tester.pumpAndSettle();
+            final error = find.descendant(
+              of: username,
+              matching: find.text('أدخل اسم المستخدم'),
+            );
+            expect(error, findsOneWidget);
+            expect(
+              tester.getTopLeft(error).dy,
+              greaterThanOrEqualTo(
+                tester
+                    .getBottomLeft(
+                      find.descendant(
+                        of: username,
+                        matching: find.byType(EditableText),
+                      ),
+                    )
+                    .dy,
+              ),
+            );
+            expect(
+              tester.getBottomLeft(find.text('اسم المستخدم')).dy,
+              lessThanOrEqualTo(tester.getTopLeft(username).dy),
+            );
+            expect(
+              tester.renderObject<RenderParagraph>(error).didExceedMaxLines,
+              isFalse,
+            );
+            await tester.tap(find.byKey(const Key('drawer-open')));
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const Key('menu/home')));
+            await tester.pumpAndSettle();
+            await openPassword(tester);
+            await expectLabels({'new-password': 'كلمة المرور الجديدة'});
+            await tester.tap(find.byKey(const Key('logout')));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+        });
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('page headings fit a 360dp phone at the 1.5× cap', (
+      tester,
+    ) async {
+      _phone(tester);
+      void expectFits(String heading, {required int maxLines}) {
+        // The page body, not the AppBar title.
+        final text = find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: find.text(heading),
+        );
+        expect(text, findsOneWidget, reason: heading);
+        final lines = _lines(tester, text);
+        expect(lines, lessThanOrEqualTo(maxLines), reason: heading);
+        // Never one word per line.
+        expect(lines, lessThan(heading.split(' ').length), reason: heading);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: heading);
+        expect(tester.takeException(), isNull);
       }
 
       await tester.runAsync(() async {
-        for (final brightness in Brightness.values) {
-          tester.platformDispatcher.platformBrightnessTestValue = brightness;
-          await start(tester);
-          await expectLabels({
-            'username': 'اسم المستخدم',
-            'password': 'كلمة المرور',
-          });
-          await signIn(tester, 'admin', _password);
-          await waitFor(tester, find.byKey(const Key('staff-home')));
-          await openAccounts(tester);
-          await expectLabels({
-            'staff-username': 'اسم المستخدم',
-            'staff-full-name': 'الاسم الكامل',
-            'staff-password': 'كلمة المرور',
-            'staff-email': 'البريد الإلكتروني (اختياري)',
-            'staff-role': 'نوع المستخدم',
-          });
-          await tester.tap(find.byKey(const Key('drawer-open')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const Key('menu/home')));
-          await tester.pumpAndSettle();
-          await openPassword(tester);
-          await expectLabels({'new-password': 'كلمة المرور الجديدة'});
-          await tester.tap(find.byKey(const Key('logout')));
-          await tester.pumpAndSettle();
-        }
+        await start(tester);
+        expectFits('إدارة المحاضرات والحضور', maxLines: 2);
+        await signIn(tester, 'admin', _password);
+        await waitFor(tester, find.byKey(const Key('staff-home')));
+        expectFits('مرحباً، المدير التجريبي', maxLines: 2);
+        await openAccounts(tester);
+        expectFits('إنشاء حساب موظف', maxLines: 1);
+        await tester.tap(find.byKey(const Key('drawer-open')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('menu/home')));
+        await tester.pumpAndSettle();
+        await openPassword(tester);
+        expectFits('تغيير كلمة المرور', maxLines: 1);
       });
     });
+
+    testWidgets('login button says تسجيل الدخول without a repeated heading', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(tester);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('login')),
+            matching: find.text('تسجيل الدخول'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('تسجيل الدخول'), findsOneWidget);
+      });
+    });
+
+    testWidgets('role dropdown matches the other fields', (tester) async {
+      await tester.runAsync(() async {
+        await start(tester);
+        await signIn(tester, 'admin', _password);
+        await waitFor(tester, find.byKey(const Key('staff-home')));
+        await openAccounts(tester);
+        final role = find.byKey(const Key('staff-role'));
+        await tester.ensureVisible(role);
+        await tester.pumpAndSettle();
+        final decoration = tester
+            .widget<InputDecorator>(
+              find.descendant(of: role, matching: find.byType(InputDecorator)),
+            )
+            .decoration;
+        expect(decoration.prefixIcon, isA<Icon>());
+        expect(
+          find.descendant(
+            of: role,
+            matching: find.byIcon(Icons.expand_more_rounded),
+          ),
+          findsOneWidget,
+        );
+        // Same leading inset as the text fields.
+        final roleIcon = find.descendant(
+          of: role,
+          matching: find.byIcon((decoration.prefixIcon! as Icon).icon!),
+        );
+        final usernameIcon = find.descendant(
+          of: find.byKey(const Key('staff-username')),
+          matching: find.byIcon(Icons.person_outline_rounded),
+        );
+        expect(
+          tester.getCenter(roleIcon).dx,
+          moreOrLessEquals(tester.getCenter(usernameIcon).dx, epsilon: 0.5),
+        );
+      });
+    });
+
+    testWidgets(
+      'dark cards keep a lighter 1px edge; light cards rely on shadow',
+      (tester) async {
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await tester.runAsync(() async {
+          for (final brightness in Brightness.values) {
+            tester.platformDispatcher.platformBrightnessTestValue = brightness;
+            await start(tester);
+            final card = find.byType(SoftCard);
+            final material = tester.widget<Material>(
+              find.descendant(of: card, matching: find.byType(Material)).first,
+            );
+            final side =
+                (material.shape as RoundedRectangleBorder?)?.side ??
+                BorderSide.none;
+            final scheme = Theme.of(tester.element(card)).colorScheme;
+            if (brightness == Brightness.dark) {
+              expect(side.width, 1);
+              expect(
+                side.color.computeLuminance(),
+                greaterThan(scheme.surface.computeLuminance()),
+              );
+            } else {
+              expect(side, BorderSide.none);
+            }
+          }
+        });
+      },
+    );
   });
+
+  test('Drawer icons are all outlined, with no solid filled glyph', () async {
+    for (final destination in AppDestination.values) {
+      expect(
+        await _solidArea(destination.icon),
+        0,
+        reason: '${destination.name} renders a filled shape',
+      );
+    }
+  });
+}
+
+void _phone(WidgetTester tester) {
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  // Android's largest settings report more than the 1.5× cap.
+  tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+}
+
+int _lines(WidgetTester tester, Finder text) {
+  final paragraph = tester.renderObject<RenderParagraph>(text);
+  final length = paragraph.text.toPlainText().length;
+  return paragraph
+      .getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: length))
+      .map((box) => box.top.round())
+      .toSet()
+      .length;
+}
+
+int _nodesLabelled(WidgetTester tester, String label) {
+  var root = tester.getSemantics(find.byType(Scaffold).first);
+  while (root.parent != null) {
+    root = root.parent!;
+  }
+  var count = 0;
+  void visit(SemanticsNode node) {
+    if (!node.isMergedIntoParent && node.label.split('\n').contains(label)) {
+      count++;
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(root);
+  return count;
+}
+
+/// Pixels of [icon] at 96px that sit inside a solid 13×13 block of ink. An
+/// outlined glyph (2px strokes at 24px, 8px at 96px) has none.
+Future<int> _solidArea(IconData icon) async {
+  const size = 96;
+  final recorder = ui.PictureRecorder();
+  final painter = TextPainter(
+    text: TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: TextStyle(
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+        fontSize: size.toDouble(),
+        height: 1,
+        color: const Color(0xFF000000),
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  painter.paint(Canvas(recorder), Offset.zero);
+  final image = await recorder.endRecording().toImage(size, size);
+  final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+  bool ink(int x, int y) =>
+      x >= 0 &&
+      y >= 0 &&
+      x < size &&
+      y < size &&
+      bytes.getUint8((y * size + x) * 4 + 3) > 127;
+  const radius = 6;
+  var solid = 0;
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      var all = true;
+      for (var dy = -radius; dy <= radius && all; dy++) {
+        for (var dx = -radius; dx <= radius; dx++) {
+          if (!ink(x + dx, y + dy)) {
+            all = false;
+            break;
+          }
+        }
+      }
+      if (all) solid++;
+    }
+  }
+  return solid;
 }
 
 extension on TextTheme {

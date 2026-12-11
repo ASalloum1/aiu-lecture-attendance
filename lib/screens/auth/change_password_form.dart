@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/user.dart';
 import '../../services/account_validation.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/form_parts.dart';
 
 class ChangePasswordForm extends StatefulWidget {
   const ChangePasswordForm({super.key, required this.auth});
@@ -73,13 +74,7 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'تغيير كلمة المرور',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
+        const PageHeading('تغيير كلمة المرور'),
         const SizedBox(height: 8),
         Text(
           'أدخل كلمة مرور جديدة لحسابك.',
@@ -88,24 +83,26 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
           ),
         ),
         const SizedBox(height: 24),
-        TextFormField(
-          key: const Key('new-password'),
-          controller: _password,
-          decoration: const InputDecoration(
-            labelText: 'كلمة المرور الجديدة',
-            prefixIcon: Icon(Icons.lock_outline_rounded),
+        LabeledField(
+          label: 'كلمة المرور الجديدة',
+          field: TextFormField(
+            key: const Key('new-password'),
+            controller: _password,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.lock_outline_rounded),
+            ),
+            validator: AccountValidation.password,
+            errorBuilder: (context, error) => Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _save(),
           ),
-          validator: AccountValidation.password,
-          errorBuilder: (context, error) => Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.done,
-          onFieldSubmitted: (_) => _save(),
         ),
         if (_message != null) ...[
           const SizedBox(height: 16),

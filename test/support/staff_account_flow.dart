@@ -361,6 +361,9 @@ Future<void> fillAccount(
 Future<void> selectRole(WidgetTester tester, String label) async {
   final field = find.byKey(const Key('staff-role'));
   await tester.ensureVisible(field);
+  // ensureVisible does not pump: lay out the new scroll offset (and the
+  // overlay text selection handles that follow it) before tapping.
+  await tester.pumpAndSettle();
   await tester.tap(field);
   await tester.pumpAndSettle();
   await tester.tap(find.text(label).last);

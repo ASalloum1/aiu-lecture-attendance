@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/user.dart';
 import '../../services/account_validation.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/form_parts.dart';
 
 class CreateAccountForm extends StatefulWidget {
   const CreateAccountForm({super.key, required this.auth});
@@ -90,13 +91,7 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'إنشاء حساب موظف',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
+        const PageHeading('إنشاء حساب موظف'),
         const SizedBox(height: 8),
         Text(
           'جميع الحقول مطلوبة باستثناء البريد الإلكتروني.',
@@ -105,72 +100,86 @@ class _CreateAccountFormState extends State<CreateAccountForm> {
           ),
         ),
         const SizedBox(height: 24),
-        TextFormField(
-          key: const Key('staff-username'),
-          controller: _username,
-          decoration: const InputDecoration(
-            labelText: 'اسم المستخدم',
-            prefixIcon: Icon(Icons.person_outline_rounded),
+        LabeledField(
+          label: 'اسم المستخدم',
+          field: TextFormField(
+            key: const Key('staff-username'),
+            controller: _username,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            validator: AccountValidation.username,
           ),
-          textInputAction: TextInputAction.next,
-          autocorrect: false,
-          validator: AccountValidation.username,
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          key: const Key('staff-full-name'),
-          controller: _fullName,
-          decoration: const InputDecoration(
-            labelText: 'الاسم الكامل',
-            prefixIcon: Icon(Icons.badge_outlined),
+        LabeledField(
+          label: 'الاسم الكامل',
+          field: TextFormField(
+            key: const Key('staff-full-name'),
+            controller: _fullName,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.badge_outlined),
+            ),
+            textInputAction: TextInputAction.next,
+            validator: AccountValidation.fullName,
           ),
-          textInputAction: TextInputAction.next,
-          validator: AccountValidation.fullName,
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          key: const Key('staff-password'),
-          controller: _password,
-          decoration: const InputDecoration(
-            labelText: 'كلمة المرور',
-            prefixIcon: Icon(Icons.lock_outline_rounded),
+        LabeledField(
+          label: 'كلمة المرور',
+          field: TextFormField(
+            key: const Key('staff-password'),
+            controller: _password,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.lock_outline_rounded),
+            ),
+            textInputAction: TextInputAction.next,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: AccountValidation.password,
           ),
-          textInputAction: TextInputAction.next,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          autofillHints: const [AutofillHints.newPassword],
-          validator: AccountValidation.password,
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          key: const Key('staff-email'),
-          controller: _email,
-          decoration: const InputDecoration(
-            labelText: 'البريد الإلكتروني (اختياري)',
-            prefixIcon: Icon(Icons.mail_outline_rounded),
+        LabeledField(
+          label: 'البريد الإلكتروني (اختياري)',
+          field: TextFormField(
+            key: const Key('staff-email'),
+            controller: _email,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.mail_outline_rounded),
+            ),
+            errorBuilder: (context, error) => Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            textDirection: TextDirection.ltr,
+            autocorrect: false,
+            validator: AccountValidation.email,
           ),
-          errorBuilder: (context, error) => Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
-          textDirection: TextDirection.ltr,
-          autocorrect: false,
-          validator: AccountValidation.email,
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<UserRole>(
-          key: const Key('staff-role'),
-          decoration: const InputDecoration(labelText: 'نوع المستخدم'),
-          isExpanded: true,
-          validator: AccountValidation.role,
-          items: [
-            for (final role in UserRole.values)
-              DropdownMenuItem(value: role, child: Text(role.label)),
-          ],
-          onChanged: (role) => setState(() => _role = role),
+        LabeledField(
+          label: 'نوع المستخدم',
+          field: DropdownButtonFormField<UserRole>(
+            key: const Key('staff-role'),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.work_outline_rounded),
+            ),
+            icon: const Icon(Icons.expand_more_rounded),
+            isExpanded: true,
+            validator: AccountValidation.role,
+            items: [
+              for (final role in UserRole.values)
+                DropdownMenuItem(value: role, child: Text(role.label)),
+            ],
+            onChanged: (role) => setState(() => _role = role),
+          ),
         ),
         if (_message != null) ...[
           const SizedBox(height: 16),

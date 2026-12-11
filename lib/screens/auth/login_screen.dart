@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/form_parts.dart';
 import '../../widgets/soft_card.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -86,13 +87,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const IconChip(icon: Icons.school_rounded, size: 40),
                         const SizedBox(height: 16),
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'إدارة المحاضرات والحضور',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall,
-                          ),
+                        const PageHeading(
+                          'إدارة المحاضرات والحضور',
+                          textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -123,48 +120,50 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  'تسجيل الدخول',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 20),
-                                TextFormField(
-                                  key: const Key('username'),
-                                  controller: _username,
-                                  decoration: const InputDecoration(
-                                    labelText: 'اسم المستخدم',
-                                    prefixIcon: Icon(
-                                      Icons.person_outline_rounded,
+                                LabeledField(
+                                  label: 'اسم المستخدم',
+                                  field: TextFormField(
+                                    key: const Key('username'),
+                                    controller: _username,
+                                    decoration: const InputDecoration(
+                                      prefixIcon: Icon(
+                                        Icons.person_outline_rounded,
+                                      ),
                                     ),
+                                    autofillHints: const [
+                                      AutofillHints.username,
+                                    ],
+                                    textInputAction: TextInputAction.next,
+                                    autocorrect: false,
+                                    validator: (value) =>
+                                        value == null || value.trim().isEmpty
+                                        ? 'أدخل اسم المستخدم'
+                                        : null,
                                   ),
-                                  autofillHints: const [AutofillHints.username],
-                                  textInputAction: TextInputAction.next,
-                                  autocorrect: false,
-                                  validator: (value) =>
-                                      value == null || value.trim().isEmpty
-                                      ? 'أدخل اسم المستخدم'
-                                      : null,
                                 ),
                                 const SizedBox(height: 16),
-                                TextFormField(
-                                  key: const Key('password'),
-                                  controller: _password,
-                                  decoration: const InputDecoration(
-                                    labelText: 'كلمة المرور',
-                                    prefixIcon: Icon(
-                                      Icons.lock_outline_rounded,
+                                LabeledField(
+                                  label: 'كلمة المرور',
+                                  field: TextFormField(
+                                    key: const Key('password'),
+                                    controller: _password,
+                                    decoration: const InputDecoration(
+                                      prefixIcon: Icon(
+                                        Icons.lock_outline_rounded,
+                                      ),
                                     ),
+                                    obscureText: true,
+                                    enableSuggestions: false,
+                                    autocorrect: false,
+                                    autofillHints: const [
+                                      AutofillHints.password,
+                                    ],
+                                    onFieldSubmitted: (_) => _login(),
+                                    validator: (value) =>
+                                        value == null || value.isEmpty
+                                        ? 'أدخل كلمة المرور'
+                                        : null,
                                   ),
-                                  obscureText: true,
-                                  enableSuggestions: false,
-                                  autocorrect: false,
-                                  autofillHints: const [AutofillHints.password],
-                                  onFieldSubmitted: (_) => _login(),
-                                  validator: (value) =>
-                                      value == null || value.isEmpty
-                                      ? 'أدخل كلمة المرور'
-                                      : null,
                                 ),
                                 if (_error != null)
                                   Padding(
@@ -191,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             semanticsLabel: 'جارٍ تسجيل الدخول',
                                           ),
                                         )
-                                      : const Text('دخول'),
+                                      : const Text('تسجيل الدخول'),
                                 ),
                               ],
                             ),

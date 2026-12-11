@@ -112,6 +112,8 @@ class AppTheme {
     inputFill: const Color(0xFF26263D),
     decor: const AppDecor(
       cardRadius: 16,
+      // Shadows barely show on #12121F, so a lighter edge keeps card depth.
+      cardBorder: BorderSide(color: Color(0xFF2E2E48)),
       cardShadows: [
         BoxShadow(
           color: Color(0x4D000000),
@@ -219,18 +221,20 @@ class AppTheme {
   }
 }
 
-/// Soft-UI surfaces that ThemeData has no slot for: layered card shadows and
-/// the indigo-tinted login header gradient.
+/// Soft-UI surfaces that ThemeData has no slot for: layered card shadows, the
+/// dark-mode card edge and the indigo-tinted login header gradient.
 @immutable
 class AppDecor extends ThemeExtension<AppDecor> {
   const AppDecor({
     required this.cardShadows,
     required this.cardRadius,
     required this.headerGradient,
+    this.cardBorder = BorderSide.none,
   });
 
   final List<BoxShadow> cardShadows;
   final double cardRadius;
+  final BorderSide cardBorder;
   final LinearGradient headerGradient;
 
   static AppDecor of(BuildContext context) =>
@@ -241,10 +245,12 @@ class AppDecor extends ThemeExtension<AppDecor> {
     List<BoxShadow>? cardShadows,
     double? cardRadius,
     LinearGradient? headerGradient,
+    BorderSide? cardBorder,
   }) => AppDecor(
     cardShadows: cardShadows ?? this.cardShadows,
     cardRadius: cardRadius ?? this.cardRadius,
     headerGradient: headerGradient ?? this.headerGradient,
+    cardBorder: cardBorder ?? this.cardBorder,
   );
 
   @override
@@ -258,5 +264,6 @@ class AppDecor extends ThemeExtension<AppDecor> {
             other.headerGradient,
             t,
           )!,
+          cardBorder: BorderSide.lerp(cardBorder, other.cardBorder, t),
         );
 }

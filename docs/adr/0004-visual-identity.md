@@ -24,3 +24,7 @@ Alternatives the user did not choose:
 - «نبض» (Material 3 Expressive): teal, pill shapes, tonal cards. Only its font was adopted.
 
 The design's own fonts, Noto Kufi Arabic and Noto Sans Arabic, were replaced with Readex Pro at the user's request.
+
+After reviewing the Android implementation, the user approved limiting system text scaling to 1.0–1.5× because larger Arabic text caused clipped labels and an unusable role menu. Page headings grow to at most 1.15× to preserve their hierarchy on narrow phones. This deliberately limits larger accessibility text settings; scrolling and wrapping remain available. Keeping unlimited scaling would require a broader layout redesign, which was not selected.
+
+Field labels remain above their inputs, wrap without ellipses, and merge into the input's accessibility semantics. The role field uses the same leading icon treatment as other inputs and a rounded expansion arrow. Drawer destinations use outlined icons consistently. The login button reads «تسجيل الدخول». Dark cards have a subtle themed border in addition to the layered shadows, since shadows alone do not clearly separate dark surfaces.

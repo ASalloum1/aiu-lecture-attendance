@@ -6,6 +6,7 @@ import '../models/user.dart';
 import '../screens/auth/create_account_form.dart';
 import '../screens/auth/change_password_form.dart';
 import '../services/auth_service.dart';
+import 'form_parts.dart';
 import 'soft_card.dart';
 
 class AppShell extends StatelessWidget {
@@ -134,15 +135,7 @@ class AppShell extends StatelessWidget {
                           key: const Key('staff-home'),
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                'مرحباً، ${user.fullName}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
-                              ),
-                            ),
+                            PageHeading('مرحباً، ${user.fullName}'),
                             const SizedBox(height: 8),
                             Text(
                               user.role.label,
@@ -163,10 +156,7 @@ class AppShell extends StatelessWidget {
                           children: [
                             IconChip(icon: destination!.icon),
                             const SizedBox(height: 16),
-                            Text(
-                              destination!.title,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
+                            PageHeading(destination!.title),
                             const SizedBox(height: 16),
                             const Text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
                           ],

@@ -20,11 +20,11 @@ enum AppDestination {
   instructors('/instructors', 'المدرسون', Icons.school_outlined, [
     UserRole.admin,
   ]),
-  subjects('/subjects', 'المواد الدراسية', Icons.menu_book_outlined, [
+  subjects('/subjects', 'المواد الدراسية', Icons.book_outlined, [
     UserRole.admin,
     UserRole.registrar,
   ]),
-  sections('/sections', 'الشعب الدراسية', Icons.class_outlined, [
+  sections('/sections', 'الشعب الدراسية', Icons.layers_outlined, [
     UserRole.admin,
     UserRole.registrar,
   ]),
