@@ -5,6 +5,7 @@ import '../config/app_destination.dart';
 import '../models/user.dart';
 import '../screens/auth/create_account_form.dart';
 import '../screens/auth/change_password_form.dart';
+import '../screens/sections/sections_screen.dart';
 import '../services/auth_service.dart';
 import 'form_parts.dart';
 import 'soft_card.dart';
@@ -130,6 +131,8 @@ class AppShell extends StatelessWidget {
                       ? CreateAccountForm(auth: auth)
                       : destination == AppDestination.password
                       ? ChangePasswordForm(key: ObjectKey(user), auth: auth)
+                      : destination == AppDestination.sections
+                      ? SectionsScreen(key: ObjectKey(user), auth: auth)
                       : destination == AppDestination.home
                       ? Column(
                           key: const Key('staff-home'),
