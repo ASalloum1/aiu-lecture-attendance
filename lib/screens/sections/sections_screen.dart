@@ -42,6 +42,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
       if (!mounted) return;
       setState(() {
         _data = data;
+        _error = null;
         if (!data.subjects.containsKey(_subject)) _subject = null;
         if (!data.instructors.containsKey(_instructor)) _instructor = null;
       });
@@ -201,7 +202,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
             ),
             // Isolate year ranges so RTL text does not reverse their endpoints.
             subtitle: Text(
-              "${row['full_name']} · ${row['semester']} · \u2066${row['academic_year']}\u2069",
+              "${instructorLabel(row)} · ${row['semester']} · \u2066${row['academic_year']}\u2069",
             ),
           ),
       ],

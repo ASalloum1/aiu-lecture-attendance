@@ -9,6 +9,9 @@ typedef SectionData = ({
   List<Map<String, Object?>> sections,
 });
 
+String instructorLabel(Map<String, Object?> row) =>
+    "${row['full_name']} (${row['username']})";
+
 class SectionException implements Exception {
   const SectionException(this.message);
   final String message;
@@ -33,11 +36,11 @@ class SectionDao {
       'SELECT id, subject_name, subject_code FROM subjects WHERE is_active = 1 ORDER BY subject_name',
     );
     final instructors = await txn.rawQuery('''
-      SELECT i.id, u.full_name FROM instructors i JOIN users u ON u.id=i.user_id
-      WHERE u.is_active=1 AND u.user_type='instructor' ORDER BY u.full_name
+      SELECT i.id, u.full_name, u.username FROM instructors i JOIN users u ON u.id=i.user_id
+      WHERE u.is_active=1 AND u.user_type='instructor' ORDER BY u.full_name, u.username
       ''');
     final sections = await txn.rawQuery('''
-      SELECT s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name
+      SELECT s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name, u.username
       FROM sections s JOIN subjects m ON m.id=s.subject_id
       JOIN instructors i ON i.id=s.instructor_id JOIN users u ON u.id=i.user_id
       ORDER BY s.id DESC
@@ -48,8 +51,7 @@ class SectionDao {
           row['id'] as int: "${row['subject_name']} (${row['subject_code']})",
       },
       instructors: {
-        for (final row in instructors)
-          row['id'] as int: row['full_name'] as String,
+        for (final row in instructors) row['id'] as int: instructorLabel(row),
       },
       sections: sections,
     );
