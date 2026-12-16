@@ -6,6 +6,8 @@ import '../models/user.dart';
 import '../screens/auth/create_account_form.dart';
 import '../screens/auth/change_password_form.dart';
 import '../services/auth_service.dart';
+import '../screens/students/students_list_screen.dart';
+import '../services/student_service.dart';
 import 'form_parts.dart';
 import 'soft_card.dart';
 
@@ -125,6 +127,11 @@ class AppShell extends StatelessWidget {
                       ? const Text(
                           'ليس لديك صلاحية لفتح هذه الصفحة.',
                           key: Key('access-denied'),
+                        )
+                      : destination == AppDestination.students
+                      ? StudentsListScreen(
+                          key: ObjectKey(user),
+                          service: StudentService(auth),
                         )
                       : destination == AppDestination.users
                       ? CreateAccountForm(auth: auth)
