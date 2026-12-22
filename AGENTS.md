@@ -59,18 +59,18 @@ These instructions apply to every team member and AI assistant working in this r
 
 1. Inspect the current branch and Git status before editing. Preserve existing changes and keep teammates' work outside your task.
 2. For an issue implementation request, read the issue, its comments, its parent specification issue, and the relevant code. Use the existing acceptance checks and define any additional verification needed for that issue before implementation.
-3. Use a separate branch appropriate for the task, based on the latest `sandbox`, without overwriting existing work.
+3. Fetch the latest `sandbox` before starting a task. Create a separate task branch from it, or resume the existing branch for the same issue. Preserve local changes and never overwrite a teammate's work.
 4. Make only the necessary changes while preserving the agreed technologies and architecture.
 5. Run the relevant checks and inspect the diff for unrelated changes, secrets, and temporary files.
-6. Report the changes, checks executed, and results. Explicitly identify remaining issues and checks that could not be run.
-7. Commit, push, or open a pull request only when the user requests it. Permission to edit files does not authorize publishing or merging.
+6. For a student implementing an assigned issue, the implementation request includes permission to publish that task for review. After the required checks pass, commit only the task changes, push the task branch, and open a pull request to `sandbox` linked to the issue. If the branch already has an open pull request to `sandbox`, update it instead of creating a duplicate. Apply the same steps to review fixes. Students stop at review and never merge.
+7. Report the pull request link, changes, checks, results, and remaining issues. If a required check or publication step is blocked, explain what remains and do not claim the task is submitted. For other tasks, commit, push, or open a pull request only when requested.
 
 ## Review and Merge
 
 - When commits are requested, keep each commit focused on one task with a clear subject.
 - Before proposing a task merge into `sandbox`, update the task branch with the latest `sandbox`, resolve conflicts while preserving the team's work, and rerun affected checks.
 - Use `.github/pull_request_template.md` for pull request descriptions. Include the change, verification evidence, and remaining limitations or issues.
-- Another team member reviews each change before merging. Review the integrated application before releasing `sandbox` to `main`.
+- The repository owner (`ASalloum1`) reviews student submissions and decides when to merge. The owner may explicitly delegate review and conditional merge to an assistant. The owner's changes and merge decisions do not require a second team member's approval. Review the integrated application before releasing `sandbox` to `main`.
 - Merge into `main` only for an agreed release after the required checks pass.
 - Verify local Git remotes with Git. Use the configured GitHub MCP connection to confirm the corresponding repository, access, and branch protection settings rather than assuming they exist.
 
