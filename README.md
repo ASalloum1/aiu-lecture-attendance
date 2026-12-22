@@ -44,7 +44,9 @@ flutter run --dart-define-from-file=/absolute/path/to/demo-defines.json
 
 The four demonstration usernames are `admin`, `registrar`, `instructor`, and `supervisor`. They share the externally supplied demo password; each stored password hash has its own random salt. First launch creates the database and these accounts atomically. Reopening retains the data and never resets credentials. An empty/missing password rejects first-time database initialization. Compile-time defines are embedded in demo binaries, so do not distribute these builds with real credentials.
 
-The app opens in Arabic RTL, follows the system light/dark theme, and uses local SQLite without a network service. Signing out clears the in-memory session and navigation history. An administrator can create staff accounts from `المستخدمون` in the Drawer, using a username, full name, password, role, and optional email. Provided emails must contain `@` and a dot without spaces and must be unique within `users`, ignoring letter case; a student may use the same address separately. New accounts are active by default and can sign in after reopening the app. Every signed-in role can change its own password from `تغيير كلمة المرور` in the Drawer. Enter a nonempty new password and choose `حفظ كلمة المرور`; the salted hash persists, and the old password no longer signs in. A session ending or switching while hashing cancels the change. Academic operations, attendance operations, reports, and dashboard statistics belong to subsequent tickets; their destinations currently show an Arabic availability message, with access restricted by role.
+The app opens in Arabic RTL, follows the system light/dark theme, and uses local SQLite without a network service. Signing out clears the in-memory session and navigation history. An administrator can create staff accounts from `المستخدمون` in the Drawer, using a username, full name, password, role, and optional email. Provided emails must contain `@` and a dot without spaces and must be unique within `users`, ignoring letter case; a student may use the same address separately. New accounts are active by default and can sign in after reopening the app. Every signed-in role can change its own password from `تغيير كلمة المرور` in the Drawer. Enter a nonempty new password and choose `حفظ كلمة المرور`; the salted hash persists, and the old password no longer signs in. A session ending or switching while hashing cancels the change.
+
+Administrators and registrars can add students from `الطلاب`, search by name or university number, and manage sections from `الشعب الدراسية`. Saving a student refreshes the current search. A university number and full name are required. Student email addresses are optional and unique within `students` ignoring letter case. Unimplemented destinations show an Arabic availability message.
 
 ## Verification
 
@@ -54,6 +56,8 @@ flutter test test --dart-define-from-file=/absolute/path/to/demo-defines.json
 flutter test integration_test/auth_flow_test.dart -d emulator-5554 --no-uninstall \
   --dart-define-from-file=/absolute/path/to/demo-defines.json
 flutter test integration_test/staff_account_flow_test.dart -d emulator-5554 --no-uninstall \
+  --dart-define-from-file=/absolute/path/to/demo-defines.json
+flutter test integration_test/student_flow_test.dart -d emulator-5554 --no-uninstall \
   --dart-define-from-file=/absolute/path/to/demo-defines.json
 flutter test integration_test/password_change_flow_test.dart -d emulator-5554 --no-uninstall \
   --dart-define-from-file=/absolute/path/to/demo-defines.json
