@@ -1,18 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../config/app_destination.dart';
-import '../models/user.dart';
-import '../screens/auth/create_account_form.dart';
-import '../screens/auth/change_password_form.dart';
-import '../screens/sections/sections_screen.dart';
-import '../services/auth_service.dart';
-import 'form_parts.dart';
-import 'soft_card.dart';
+import '../../models/user.dart';
+import '../../providers/auth_provider.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/constants.dart';
 
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key, required this.user});
+
+  final User user;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('staff-home'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      PageHeading('مرحباً، ${user.fullName}'),
+      const SizedBox(height: 8),
+      Text(
+        user.role.label,
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: 24),
+      const Text('اختر الوحدة المطلوبة من القائمة الجانبية.'),
+    ],
+  );
+}
+
+/// Shared navigation and layout for authenticated screens.
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.auth, required this.destination});
-  final AuthService auth;
+  const AppShell({
+    super.key,
+    required this.auth,
+    required this.destination,
+    required this.child,
+  });
+  final AuthProvider auth;
+  final Widget child;
   final AppDestination? destination;
 
   @override
@@ -121,50 +146,7 @@ class AppShell extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 640),
               child: SizedBox(
                 width: double.infinity,
-                child: SoftCard(
-                  child: destination == null
-                      ? const Text(
-                          'ليس لديك صلاحية لفتح هذه الصفحة.',
-                          key: Key('access-denied'),
-                        )
-                      : destination == AppDestination.users
-                      ? CreateAccountForm(auth: auth)
-                      : destination == AppDestination.password
-                      ? ChangePasswordForm(key: ObjectKey(user), auth: auth)
-                      : destination == AppDestination.sections
-                      ? SectionsScreen(key: ObjectKey(user), auth: auth)
-                      : destination == AppDestination.home
-                      ? Column(
-                          key: const Key('staff-home'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            PageHeading('مرحباً، ${user.fullName}'),
-                            const SizedBox(height: 8),
-                            Text(
-                              user.role.label,
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            const Text(
-                              'اختر الوحدة المطلوبة من القائمة الجانبية.',
-                            ),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            IconChip(icon: destination!.icon),
-                            const SizedBox(height: 16),
-                            PageHeading(destination!.title),
-                            const SizedBox(height: 16),
-                            const Text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-                          ],
-                        ),
-                ),
+                child: SoftCard(child: child),
               ),
             ),
           ),

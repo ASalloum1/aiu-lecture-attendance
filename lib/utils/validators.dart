@@ -1,11 +1,12 @@
 import '../models/user.dart';
 
-class AccountValidation {
-  static String? username(String? value) =>
-      value == null || value.trim().isEmpty ? 'أدخل اسم المستخدم' : null;
+abstract final class Validators {
+  static String? requiredText(String? value, String label) =>
+      value == null || value.trim().isEmpty ? 'أدخل $label' : null;
 
-  static String? fullName(String? value) =>
-      value == null || value.trim().isEmpty ? 'أدخل الاسم الكامل' : null;
+  static String? username(String? value) => requiredText(value, 'اسم المستخدم');
+
+  static String? fullName(String? value) => requiredText(value, 'الاسم الكامل');
 
   static String? password(String? value) =>
       value == null || value.isEmpty ? 'أدخل كلمة المرور' : null;

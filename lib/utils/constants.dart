@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 
+const appTitle = 'إدارة المحاضرات والحضور';
+
 enum AppDestination {
   home('/home', 'الرئيسية', Icons.home_outlined, UserRole.values),
   users('/users', 'المستخدمون', Icons.manage_accounts_outlined, [

@@ -1,16 +1,16 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../config/app_destination.dart';
+import '../models/instructor.dart';
+import '../models/section.dart';
+import '../models/subject.dart';
 import '../services/auth_service.dart';
+import '../utils/constants.dart';
 
 typedef SectionData = ({
   Map<int, String> subjects,
   Map<int, String> instructors,
-  List<Map<String, Object?>> sections,
+  List<Section> sections,
 });
-
-String instructorLabel(Map<String, Object?> row) =>
-    "${row['full_name']} (${row['username']})";
 
 class SectionException implements Exception {
   const SectionException(this.message);
@@ -33,27 +33,29 @@ class SectionDao {
   Future<SectionData> _read(Transaction txn) async {
     _authorize();
     final subjects = await txn.rawQuery(
-      'SELECT id, subject_name, subject_code FROM subjects WHERE is_active = 1 ORDER BY subject_name',
+      'SELECT id AS subject_id, subject_name, subject_code FROM subjects WHERE is_active = 1 ORDER BY subject_name',
     );
     final instructors = await txn.rawQuery('''
-      SELECT i.id, u.full_name, u.username FROM instructors i JOIN users u ON u.id=i.user_id
+      SELECT i.id AS instructor_id, u.full_name, u.username FROM instructors i JOIN users u ON u.id=i.user_id
       WHERE u.is_active=1 AND u.user_type='instructor' ORDER BY u.full_name, u.username
       ''');
     final sections = await txn.rawQuery('''
-      SELECT s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name, u.username
+      SELECT s.id, s.subject_id, s.instructor_id,
+        s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name, u.username
       FROM sections s JOIN subjects m ON m.id=s.subject_id
       JOIN instructors i ON i.id=s.instructor_id JOIN users u ON u.id=i.user_id
       ORDER BY s.id DESC
       ''');
     return (
       subjects: {
-        for (final row in subjects)
-          row['id'] as int: "${row['subject_name']} (${row['subject_code']})",
+        for (final subject in subjects.map(Subject.fromRow))
+          subject.id: subject.label,
       },
       instructors: {
-        for (final row in instructors) row['id'] as int: instructorLabel(row),
+        for (final instructor in instructors.map(Instructor.fromRow))
+          instructor.id: instructor.label,
       },
-      sections: sections,
+      sections: sections.map(Section.fromRow).toList(),
     );
   }
 
