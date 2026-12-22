@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/sections/sections_list_screen.dart';
+import '../screens/students/students_list_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/constants.dart';
 
@@ -47,6 +48,10 @@ class AppRoutes {
       auth: auth.service,
     ),
     AppDestination.password => ChangePasswordForm(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
+    AppDestination.students => StudentsListScreen(
       key: ObjectKey(user),
       auth: auth.service,
     ),
