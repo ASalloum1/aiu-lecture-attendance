@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
-import 'package:aiu_lecture_attendance/services/auth_service.dart';
+import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -46,7 +46,7 @@ void sectionFlowTests() {
   }
 
   Future<void> navigateToSections(WidgetTester tester, String role) async {
-    await tester.pumpWidget(AttendanceApp(auth: AuthService(db)));
+    await tester.pumpWidget(AttendanceApp(auth: AuthProvider(db)));
     await tester.pumpAndSettle();
     await signIn(tester, role, _password);
     await tap(tester, field('drawer-open'));

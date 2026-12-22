@@ -1,15 +1,16 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import '../services/password_hash.dart';
+import '../config/app_config.dart';
+import '../services/auth_service.dart' show PasswordHash;
 
 class DatabaseHelper {
   static Future<Database> open({
     String? path,
-    String demoPassword = const String.fromEnvironment('DEMO_PASSWORD'),
+    String demoPassword = AppConfig.demoPassword,
   }) async {
     return openDatabase(
-      path ?? p.join(await getDatabasesPath(), 'aiu_attendance.db'),
+      path ?? p.join(await getDatabasesPath(), AppConfig.databaseName),
       version: 1,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {

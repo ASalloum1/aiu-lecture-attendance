@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/app_config.dart';
+
 /// «سَكينة» visual identity (docs/adr/0004-visual-identity.md).
 ///
 /// Approved tokens are used as given; the remaining Material 3 roles are
@@ -266,4 +268,104 @@ class AppDecor extends ThemeExtension<AppDecor> {
           )!,
           cardBorder: BorderSide.lerp(cardBorder, other.cardBorder, t),
         );
+}
+
+/// Page heading. Headings are already large, so they grow less than body
+/// text (at most 1.15×) and stay within a phone's width at the 1.5× app cap.
+class PageHeading extends StatelessWidget {
+  const PageHeading(this.text, {super.key, this.textAlign});
+  final String text;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: AppConfig.maxHeadingScale,
+      child: Text(
+        text,
+        textAlign: textAlign,
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+    ),
+  );
+}
+
+/// A persistent label above [field]. The label wraps instead of truncating,
+/// and is merged into the field's semantics node so it is announced there.
+class LabeledField extends StatelessWidget {
+  const LabeledField({super.key, required this.label, required this.field});
+  final String label;
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+            child: Text(
+              label,
+              style: theme.textTheme.titleSmall!.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+          field,
+        ],
+      ),
+    );
+  }
+}
+
+/// White (surface) card with the theme's layered soft shadows. Forms sit on
+/// it so their error text keeps WCAG AA contrast.
+class SoftCard extends StatelessWidget {
+  const SoftCard({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final decor = AppDecor.of(context);
+    final radius = BorderRadius.circular(decor.cardRadius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: decor.cardShadows,
+      ),
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: decor.cardBorder,
+        ),
+        child: Padding(padding: const EdgeInsets.all(20), child: child),
+      ),
+    );
+  }
+}
+
+/// Material icon inside a rounded primary-tinted container.
+class IconChip extends StatelessWidget {
+  const IconChip({super.key, required this.icon, this.size = 28});
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(size * 0.5),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.45),
+        child: Icon(icon, size: size, color: scheme.primary),
+      ),
+    );
+  }
 }

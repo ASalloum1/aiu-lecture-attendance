@@ -2,12 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:aiu_lecture_attendance/config/app_destination.dart';
+import 'package:aiu_lecture_attendance/utils/constants.dart';
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
-import 'package:aiu_lecture_attendance/services/auth_service.dart';
+import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:aiu_lecture_attendance/theme/app_theme.dart';
-import 'package:aiu_lecture_attendance/widgets/soft_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -260,7 +259,7 @@ void main() {
 
     Future<void> start(WidgetTester tester) async {
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(AttendanceApp(auth: AuthService(db)));
+      await tester.pumpWidget(AttendanceApp(auth: AuthProvider(db)));
       await tester.pumpAndSettle();
     }
 

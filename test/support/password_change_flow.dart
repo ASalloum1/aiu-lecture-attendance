@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
 import 'package:aiu_lecture_attendance/models/user.dart';
-import 'package:aiu_lecture_attendance/services/auth_service.dart';
+import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,9 +26,9 @@ void passwordChangeFlowTests({bool checkResponsiveLayout = false}) {
   });
   tearDown(() => db.close());
 
-  Future<AuthService> start(WidgetTester tester) async {
+  Future<AuthProvider> start(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    final auth = AuthService(db);
+    final auth = AuthProvider(db);
     await tester.pumpWidget(AttendanceApp(auth: auth));
     await tester.pumpAndSettle();
     return auth;
@@ -107,7 +107,7 @@ void passwordChangeFlowTests({bool checkResponsiveLayout = false}) {
       expect(find.text('أدخل كلمة المرور'), findsOneWidget);
       expect(find.text('تم تغيير كلمة المرور بنجاح.'), findsNothing);
       await expectLater(
-        auth.changePassword(''),
+        auth.service.changePassword(''),
         throwsA(isA<PasswordChangeException>()),
       );
       await tester.enterText(find.byKey(const Key('new-password')), 'x');
@@ -140,7 +140,7 @@ void passwordChangeFlowTests({bool checkResponsiveLayout = false}) {
           expect(find.byKey(const Key('new-password')), findsNothing);
           expect(find.byKey(const Key('username')), findsOneWidget);
           await expectLater(
-            auth.changePassword('x'),
+            auth.service.changePassword('x'),
             throwsA(
               isA<PasswordChangeException>().having(
                 (e) => e.message,
@@ -237,7 +237,7 @@ void passwordChangeFlowTests({bool checkResponsiveLayout = false}) {
         for (final switchUser in [false, true]) {
           await signIn(tester, 'admin', _password);
           await openPassword(tester);
-          final pending = auth.changePassword('x');
+          final pending = auth.service.changePassword('x');
           final rejected = expectLater(
             pending,
             throwsA(

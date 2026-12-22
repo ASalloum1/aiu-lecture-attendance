@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../database/section_dao.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/form_parts.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/validators.dart';
 
-class SectionsScreen extends StatefulWidget {
-  const SectionsScreen({super.key, required this.auth});
+class SectionsListScreen extends StatefulWidget {
+  const SectionsListScreen({super.key, required this.auth});
   final AuthService auth;
   @override
-  State<SectionsScreen> createState() => _SectionsScreenState();
+  State<SectionsListScreen> createState() => _SectionsListScreenState();
 }
 
-class _SectionsScreenState extends State<SectionsScreen> {
+class _SectionsListScreenState extends State<SectionsListScreen> {
   final _form = GlobalKey<FormState>();
   late final _dao = SectionDao(widget.auth);
   final _number = TextEditingController();
@@ -113,8 +114,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
           textInputAction: controller == _number
               ? TextInputAction.done
               : TextInputAction.next,
-          validator: (value) =>
-              value == null || value.trim().isEmpty ? 'أدخل $label' : null,
+          validator: (value) => Validators.requiredText(value, label),
         ),
       );
 
@@ -194,15 +194,13 @@ class _SectionsScreenState extends State<SectionsScreen> {
             padding: EdgeInsets.only(top: 12),
             child: Text('لا توجد شعب مسجلة.'),
           ),
-        for (final row in data.sections)
+        for (final section in data.sections)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              "${row['subject_name']} (${row['subject_code']}) · الشعبة ${row['section_number']}",
-            ),
+            title: Text('${section.subject.label} · الشعبة ${section.number}'),
             // Isolate year ranges so RTL text does not reverse their endpoints.
             subtitle: Text(
-              "${instructorLabel(row)} · ${row['semester']} · \u2066${row['academic_year']}\u2069",
+              '${section.instructor.label} · ${section.semester} · \u2066${section.academicYear}\u2069',
             ),
           ),
       ],

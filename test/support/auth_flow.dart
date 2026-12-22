@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
-import 'package:aiu_lecture_attendance/services/auth_service.dart';
+import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -22,9 +22,27 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
   });
   tearDownAll(() => db.close());
 
+  test(
+    'AuthProvider notifies listeners and logout invalidates pending login',
+    () async {
+      final auth = AuthProvider(db);
+      addTearDown(auth.dispose);
+      final sessions = <String?>[];
+      auth.addListener(() => sessions.add(auth.currentUser?.username));
+      expect(await auth.login('admin', _password), isTrue);
+      expect(sessions, ['admin']);
+
+      final pending = auth.login('registrar', _password);
+      auth.logout();
+      expect(await pending, isFalse);
+      expect(auth.currentUser, isNull);
+      expect(sessions, ['admin', null]);
+    },
+  );
+
   Future<void> start(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(AttendanceApp(auth: AuthService(db)));
+    await tester.pumpWidget(AttendanceApp(auth: AuthProvider(db)));
     await tester.pumpAndSettle();
   }
 

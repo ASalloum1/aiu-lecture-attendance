@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
 import 'package:aiu_lecture_attendance/main.dart';
 import 'package:aiu_lecture_attendance/models/user.dart';
-import 'package:aiu_lecture_attendance/services/auth_service.dart';
+import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +28,7 @@ void staffAccountFlowTests({bool checkResponsiveLayout = false}) {
 
   Future<void> start(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(AttendanceApp(auth: AuthService(db)));
+    await tester.pumpWidget(AttendanceApp(auth: AuthProvider(db)));
     await tester.pumpAndSettle();
   }
 
@@ -259,7 +259,7 @@ void staffAccountFlowTests({bool checkResponsiveLayout = false}) {
     (tester) async {
       await tester.runAsync(() async {
         for (final actor in [null, 'registrar', 'instructor', 'supervisor']) {
-          final auth = AuthService(db);
+          final auth = AuthProvider(db);
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpWidget(AttendanceApp(auth: auth));
           await tester.pumpAndSettle();
@@ -275,7 +275,7 @@ void staffAccountFlowTests({bool checkResponsiveLayout = false}) {
             findsOneWidget,
           );
           await expectLater(
-            auth.createAccount(
+            auth.service.createAccount(
               username: 'forbidden-$actor',
               fullName: 'غير مسموح',
               password: _password,
