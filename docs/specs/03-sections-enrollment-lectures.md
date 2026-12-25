@@ -4,6 +4,8 @@ Status: approved and published as [SPEC 03, issue #23](https://github.com/ASallo
 
 Source: [university requirements PDF](../requirements/project-requirements.pdf), FR14-FR22 on page 3, database definitions on pages 6-9, relevant screens on pages 11-12, and the third work package on page 13. Apply the [shared requirements and testing rules](README.md).
 
+> **Spec 04 depends on this work.** Before changing code, read "Protect Spec 04" in `AGENTS.md`: the date and status formats to save, the files not to change, and the tests that must still pass.
+
 ## Problem Statement
 
 Staff need to connect subjects, instructors, academic periods, and students into sections and manage the lectures whose student attendance will be recorded.

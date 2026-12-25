@@ -33,3 +33,8 @@
 <!-- Describe affected behavior and possible consequences. Include SQLite schema/data impacts when relevant. -->
 
 **Remaining issues:** <details, or None>
+
+## Spec 04 Protection
+
+- [ ] All tests pass, including `test/attendance_ui_test.dart`, with no Spec 04 test edited or skipped.
+- [ ] No Spec 04 file changed, or masaghannam agreed (see "Protect Spec 04" in `AGENTS.md`).

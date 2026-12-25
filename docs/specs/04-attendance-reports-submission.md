@@ -4,6 +4,25 @@ Status: approved and published as [SPEC 04, issue #24](https://github.com/ASallo
 
 Source: [university requirements PDF](../requirements/project-requirements.pdf), percentage objectives on page 1, FR23-FR30 on page 3, FR31-FR36 on page 4, attendance schema on pages 8-10, screens on pages 11-12, and testing/submission requirements on pages 13-15. Apply the [shared requirements and testing rules](README.md), including unresolved detail C2.
 
+## Who Builds and Who Explains (agreed by masaghannam and Ahmed Salloum)
+
+Read this before studying or presenting this specification. The unit numbers are the ones in the university requirements PDF.
+
+| Unit in the PDF | Requirements | Built by | Explains it in the interview |
+| --- | --- | --- | --- |
+| 5: Attendance management | FR23-FR30 | masaghannam | **masaghannam** |
+| 6: Search and reports | FR31-FR36 | masaghannam | **Ahmed Salloum** |
+
+Where to study each unit:
+
+| File | Unit 5 (masaghannam) | Unit 6 (Ahmed) |
+| --- | --- | --- |
+| `lib/screens/attendance/select_lecture_screen.dart`, `take_attendance_screen.dart`, `lib/providers/attendance_provider.dart` | Choose a lecture, mark, save (FR23-FR26, FR30) | |
+| `lib/services/attendance_service.dart`, `lib/database/attendance_dao.dart` | Rules, permissions and saving | The saved records that unit 6 reads |
+| `lib/screens/attendance/attendance_history_screen.dart` | View and correct (FR27, FR28) | Search and filters (FR31-FR33) |
+| `lib/services/report_service.dart`, `lib/screens/reports/` | Percentage calculation (FR29) | Absence ranking and counts (FR34, FR35) |
+| `lib/screens/dashboard/dashboard_screen.dart` | | Home page statistics (FR36) |
+
 ## Problem Statement
 
 Instructors need to record and correct lecture attendance. Authorized staff and supervisors need attendance history, counts, percentages, and the specified reports. The team must submit the required application, demonstration data, screenshots, and report.

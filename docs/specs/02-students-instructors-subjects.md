@@ -4,6 +4,8 @@ Status: approved and published as [SPEC 02, issue #22](https://github.com/ASallo
 
 Source: [university requirements PDF](../requirements/project-requirements.pdf), FR6-FR13 on page 3, relevant database definitions on pages 5-6, screens on pages 11-12, and the second work package on page 13. Apply the [shared requirements and testing rules](README.md).
 
+> **Spec 04 depends on this work.** Before changing code, read "Protect Spec 04" in `AGENTS.md`: the date and status formats to save, the files not to change, and the tests that must still pass.
+
 ## Problem Statement
 
 Staff need to maintain student, instructor, and subject information, find students and subjects, and inspect a student's registered subjects and attendance history.

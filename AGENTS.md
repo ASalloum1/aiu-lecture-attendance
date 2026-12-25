@@ -92,3 +92,23 @@ These instructions apply to every team member and AI assistant working in this r
 - Preserve unrelated changes. Ask when resolving a conflict would require changing a teammate's work or expanding the task's scope.
 - Record consequential architecture, data ownership, or service decisions in `docs/adr/`, following `docs/agents/domain.md`.
 - Update this file when the agreed workflow changes. Keep tool settings and commands in their authoritative configuration files.
+
+## Protect Spec 04 (Attendance and Reports)
+
+### Who builds and explains
+
+masaghannam builds PDF units 5 (FR23-FR30) and 6 (FR31-FR36). In the submission interview **masaghannam explains unit 5** and **Ahmed Salloum explains unit 6**. The file-by-file split is at the top of `docs/specs/04-attendance-reports-submission.md`.
+
+### Rules for any other task
+
+Spec 04 reads the data that specs 02 and 03 create. While building those, people and AI assistants must:
+
+1. Not edit, rename, move or delete Spec 04 files (listed in the table in the spec file, plus their widgets, models and tests). If one has a bug or needs a change, tell masaghannam first.
+2. In shared files (`lib/config/app_routes.dart`, `lib/screens/dashboard/dashboard_screen.dart`), add lines and keep the attendance, history, reports and home statistics code. When resolving a merge conflict, keep both sides.
+3. Save data the way Spec 04 reads it:
+   - `lectures.lecture_date` as `YYYY-MM-DD`; `start_time` and `end_time` as 24-hour `HH:MM`.
+   - `lectures.status` as `scheduled`, `completed` or `cancelled`. Cancel a lecture by changing its status, never by deleting it.
+   - Each instructor row linked to an `instructor` user through `instructors.user_id`.
+   - Withdraw a student by setting `enrollments.status` to `withdrawn`, never by deleting the row.
+4. Keep the eight-table schema unchanged.
+5. Before opening a pull request, run all tests, including `test/attendance_ui_test.dart`. Do not edit, skip or weaken a Spec 04 test to make it pass.

@@ -226,7 +226,14 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
           final link = find.byKey(Key('menu$destination'));
           await tester.ensureVisible(link);
           await tester.tap(link);
-          await tester.pumpAndSettle();
+          // The reports page loads from the database before it settles.
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await waitFor(
+            tester,
+            find.byType(CircularProgressIndicator),
+            absent: true,
+          );
           expect(
             find.descendant(
               of: find.byType(AppBar),
@@ -236,9 +243,10 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
             ),
             findsOneWidget,
           );
+          // Reports are built now; lectures are still a placeholder.
           expect(
             find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-            findsOneWidget,
+            role == 'supervisor' ? findsNothing : findsOneWidget,
           );
           for (final path in [
             ...permissions['admin']!.where(
