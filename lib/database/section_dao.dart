@@ -1,6 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/enrollment.dart';
 import '../models/instructor.dart';
+import '../models/student.dart';
 import '../models/section.dart';
 import '../models/subject.dart';
 import '../services/auth_service.dart';
@@ -15,6 +17,17 @@ typedef SectionData = ({
 class SectionException implements Exception {
   const SectionException(this.message);
   final String message;
+}
+
+Future<List<Section>> _sections(Transaction txn) async {
+  final sections = await txn.rawQuery('''
+      SELECT s.id, s.subject_id, s.instructor_id,
+        s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name, u.username
+      FROM sections s JOIN subjects m ON m.id=s.subject_id
+      JOIN instructors i ON i.id=s.instructor_id JOIN users u ON u.id=i.user_id
+      ORDER BY s.id DESC
+      ''');
+  return sections.map(Section.fromRow).toList();
 }
 
 class SectionDao {
@@ -39,13 +52,6 @@ class SectionDao {
       SELECT i.id AS instructor_id, u.full_name, u.username FROM instructors i JOIN users u ON u.id=i.user_id
       WHERE u.is_active=1 AND u.user_type='instructor' ORDER BY u.full_name, u.username
       ''');
-    final sections = await txn.rawQuery('''
-      SELECT s.id, s.subject_id, s.instructor_id,
-        s.section_number, s.semester, s.academic_year, m.subject_name, m.subject_code, u.full_name, u.username
-      FROM sections s JOIN subjects m ON m.id=s.subject_id
-      JOIN instructors i ON i.id=s.instructor_id JOIN users u ON u.id=i.user_id
-      ORDER BY s.id DESC
-      ''');
     return (
       subjects: {
         for (final subject in subjects.map(Subject.fromRow))
@@ -55,7 +61,7 @@ class SectionDao {
         for (final instructor in instructors.map(Instructor.fromRow))
           instructor.id: instructor.label,
       },
-      sections: sections.map(Section.fromRow).toList(),
+      sections: await _sections(txn),
     );
   }
 
@@ -99,4 +105,104 @@ class SectionDao {
     }
     return _read(txn);
   });
+}
+
+class EnrollmentDao {
+  EnrollmentDao(this.auth);
+  final AuthService auth;
+
+  void _authorize() {
+    final user = auth.currentUser;
+    if (user == null || !AppDestination.enrollments.allows(user.role)) {
+      throw const EnrollmentException('ليس لديك صلاحية لإدارة التسجيل.');
+    }
+  }
+
+  Future<EnrollmentData> load(int? sectionId) =>
+      auth.database.transaction((txn) => _read(txn, sectionId));
+
+  Future<EnrollmentData> _read(Transaction txn, int? sectionId) async {
+    _authorize();
+    final students = await txn.query(
+      'students',
+      columns: ['id', 'student_number', 'full_name'],
+      where: 'is_active = 1',
+      orderBy: 'full_name, student_number',
+    );
+    final roster = await txn.rawQuery(
+      '''
+      SELECT e.student_id, s.student_number, s.full_name
+      FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.section_id = ? AND e.status = 'active'
+      ORDER BY s.full_name, s.student_number
+    ''',
+      [sectionId],
+    );
+    return (
+      sections: await _sections(txn),
+      students: {
+        for (final row in students) row['id'] as int: Student.fromRow(row),
+      },
+      roster: roster.map(Enrollment.fromRow).toList(),
+    );
+  }
+
+  Future<EnrollmentData> enroll(int sectionId, int studentId) =>
+      auth.database.transaction((txn) async {
+        _authorize();
+        if ((await txn.query(
+          'sections',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [sectionId],
+        )).isEmpty) {
+          throw const EnrollmentException('الشعبة غير متاحة للتسجيل.');
+        }
+        if ((await txn.query(
+          'students',
+          columns: ['id'],
+          where: 'id = ? AND is_active = 1',
+          whereArgs: [studentId],
+        )).isEmpty) {
+          throw const EnrollmentException('الطالب غير متاح للتسجيل.');
+        }
+        final existing = await txn.query(
+          'enrollments',
+          columns: ['id', 'status'],
+          where: 'section_id = ? AND student_id = ?',
+          whereArgs: [sectionId, studentId],
+        );
+        _authorize();
+        if (existing.isEmpty) {
+          await txn.insert('enrollments', {
+            'section_id': sectionId,
+            'student_id': studentId,
+          });
+        } else if (existing.single['status'] == 'withdrawn') {
+          await txn.rawUpdate(
+            "UPDATE enrollments SET status = 'active', enrolled_at = CURRENT_TIMESTAMP WHERE id = ?",
+            [existing.single['id']],
+          );
+        } else {
+          throw const EnrollmentException('الطالب مسجل بالفعل في هذه الشعبة.');
+        }
+        return _read(txn, sectionId);
+      });
+
+  Future<EnrollmentData> withdraw(int sectionId, int studentId) =>
+      auth.database.transaction((txn) async {
+        _authorize();
+        final count = await txn.update(
+          'enrollments',
+          {'status': 'withdrawn'},
+          where: "section_id = ? AND student_id = ? AND status = 'active'",
+          whereArgs: [sectionId, studentId],
+        );
+        if (count != 1) {
+          throw const EnrollmentException(
+            'لا يوجد تسجيل نشط لهذا الطالب في الشعبة.',
+          );
+        }
+        return _read(txn, sectionId);
+      });
 }
