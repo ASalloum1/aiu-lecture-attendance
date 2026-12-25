@@ -4,6 +4,7 @@ import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/lectures/lectures_list_screen.dart';
 import '../screens/sections/enrollments_screen.dart';
 import '../screens/sections/sections_list_screen.dart';
 import '../screens/students/students_list_screen.dart';
@@ -61,6 +62,10 @@ class AppRoutes {
       auth: auth.service,
     ),
     AppDestination.enrollments => EnrollmentsScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
+    AppDestination.lectures => LecturesListScreen(
       key: ObjectKey(user),
       auth: auth.service,
     ),
