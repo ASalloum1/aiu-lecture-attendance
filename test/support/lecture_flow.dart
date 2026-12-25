@@ -97,6 +97,36 @@ void lectureFlowTests() {
         await open('registrar');
         expect(theirs, findsOneWidget);
         await tap(key('add-lecture'));
+        final semantics = tester.ensureSemantics();
+        try {
+          for (final (name, label, dialog) in [
+            ('date', 'تاريخ المحاضرة', DatePickerDialog),
+            ('start', 'وقت البداية', TimePickerDialog),
+            ('end', 'وقت النهاية', TimePickerDialog),
+          ]) {
+            final picker = find.byTooltip('اختر $label');
+            await Scrollable.ensureVisible(
+              tester.element(picker),
+              alignment: 0.5,
+            );
+            await tester.pumpAndSettle();
+            final input = tester.getSemantics(key('lecture-$name'));
+            final button = tester.getSemantics(picker);
+            expect(button.id, isNot(input.id), reason: label);
+            expect(input.label, contains(label));
+            expect(input.flagsCollection.isTextField, isTrue);
+            expect(button.flagsCollection.isButton, isTrue);
+            tester.semantics.tap(
+              find.semantics.byPredicate((node) => node.id == button.id),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(dialog), findsOneWidget);
+            Navigator.pop(tester.element(find.byType(dialog)));
+            await tester.pumpAndSettle();
+          }
+        } finally {
+          semantics.dispose();
+        }
         await tap(key('save-lecture'));
         expect(find.text('اختر الشعبة'), findsWidgets);
         expect(find.text('أدخل تاريخ المحاضرة'), findsOneWidget);
@@ -126,6 +156,18 @@ void lectureFlowTests() {
         expect(row['start_time'], '09:00');
         expect(row['end_time'], '10:30');
         expect(row['status'], 'scheduled');
+        final count = (await db.query('lectures')).length;
+        await tap(key('add-lecture'));
+        await choose('lecture-section', 'CS1');
+        await enter('lecture-date', '2027-03-01');
+        await enter('lecture-start', '09:00');
+        await enter('lecture-end', '10:30');
+        await enter('lecture-topic', 'مقدمة في البرمجة');
+        await tap(key('save-lecture'));
+        await waitFor(tester, find.text('هذه المحاضرة مسجلة مسبقاً.'));
+        expect(await db.query('lectures'), hasLength(count));
+        await tap(find.byType(BackButton));
+        expect(mine, findsOneWidget);
         await choose('filter-day', '2027-03-01');
         expect(mine, findsOneWidget);
         expect(theirs, findsNothing);
@@ -147,11 +189,22 @@ void lectureFlowTests() {
         expect(theirs, findsNothing);
         expect(mine, findsOneWidget);
         await tap(mine);
-        expect(find.text('تفاصيل المحاضرة'), findsOneWidget);
-        expect(find.textContaining('09:00'), findsWidgets);
-        expect(find.textContaining('10:30'), findsWidgets);
-        expect(find.textContaining('CS1'), findsWidgets);
-        expect(find.textContaining('مجدولة'), findsWidgets);
+        final dialog = find.byType(AlertDialog);
+        expect(dialog, findsOneWidget);
+        for (final detail in [
+          'تفاصيل المحاضرة',
+          'البرمجة (CS1) · الشعبة 1',
+          '2027-03-01',
+          '09:00',
+          '10:30',
+          'الموضوع: مقدمة في البرمجة',
+          'الحالة: مجدولة',
+        ]) {
+          expect(
+            find.descendant(of: dialog, matching: find.textContaining(detail)),
+            findsOneWidget,
+          );
+        }
       });
     },
   );

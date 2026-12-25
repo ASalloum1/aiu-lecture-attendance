@@ -88,25 +88,33 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
     String label,
     TextEditingController c,
     String? Function(String) validate,
-  ) => LabeledField(
-    label: label,
-    field: TextFormField(
-      key: Key('lecture-$key'),
-      controller: c,
-      textDirection: TextDirection.ltr,
-      validator: (v) => validate(v ?? ''),
-      decoration: InputDecoration(
-        hintText: c == date ? 'YYYY-MM-DD' : 'HH:MM',
-        errorMaxLines: 3,
-        suffixIcon: IconButton(
-          tooltip: 'اختر $label',
-          onPressed: () => _pick(c),
-          icon: Icon(
-            c == date ? Icons.calendar_today_outlined : Icons.schedule_rounded,
+  ) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: LabeledField(
+          label: label,
+          field: TextFormField(
+            key: Key('lecture-$key'),
+            controller: c,
+            textDirection: TextDirection.ltr,
+            validator: (v) => validate(v ?? ''),
+            decoration: InputDecoration(
+              hintText: c == date ? 'YYYY-MM-DD' : 'HH:MM',
+              errorMaxLines: 3,
+            ),
           ),
         ),
       ),
-    ),
+      const SizedBox(width: 8),
+      IconButton(
+        tooltip: 'اختر $label',
+        onPressed: () => _pick(c),
+        icon: Icon(
+          c == date ? Icons.calendar_today_outlined : Icons.schedule_rounded,
+        ),
+      ),
+    ],
   );
 
   @override
