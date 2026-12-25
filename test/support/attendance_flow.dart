@@ -204,6 +204,22 @@ void attendanceFlowTests() {
       await tester.pumpAndSettle();
       expect(stat('percent-attendance', '\u206650.0%\u2069'), findsOneWidget);
       expect(stat('percent-absence', '\u206650.0%\u2069'), findsOneWidget);
+
+      // A lecture cancelled after it was marked no longer counts in reports.
+      await db.update(
+        'lectures',
+        {'status': 'cancelled'},
+        where: 'id = ?',
+        whereArgs: [earlier],
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester, 'supervisor');
+      await go(tester, 'reports');
+      await waitFor(tester, key('count-absent'));
+      expect(stat('count-absent', '0'), findsOneWidget);
+      expect(stat('count-present', '1'), findsOneWidget);
+      // The saved rows are kept, so history can still show them.
+      expect(await db.query('attendance'), hasLength(6));
     });
   });
 

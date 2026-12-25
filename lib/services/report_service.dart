@@ -65,12 +65,17 @@ class ReportService {
   ReportService(this.auth);
   final AuthService auth;
 
-  Future<List<AttendanceRecord>> records() {
+  /// Saved attendance that counts: cancelled lectures are left out of every
+  /// report. History still shows their records.
+  Future<List<AttendanceRecord>> records() async {
     final user = auth.currentUser;
     if (user == null || !AppDestination.reports.allows(user.role)) {
       throw const AttendanceException('ليس لديك صلاحية لعرض التقارير.');
     }
-    return AttendanceDao(auth.database).records();
+    return [
+      for (final record in await AttendanceDao(auth.database).records())
+        if (!record.lecture.cancelled) record,
+    ];
   }
 
   Future<DashboardData> dashboard(String todayDate) {

@@ -72,6 +72,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 
   /// FR27: pick the new state, confirm, then save over the same row.
   Future<void> _correct(AttendanceRecord record) async {
+    // Stops the search box from taking focus back when the dialogs close.
+    FocusManager.instance.primaryFocus?.unfocus();
     final status = await showDialog<AttendanceStatus>(
       context: context,
       builder: (context) => SimpleDialog(
@@ -130,11 +132,15 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SearchField(
-          fieldKey: const Key('history-search'),
-          label: 'البحث باسم الطالب أو رقمه الجامعي',
-          controller: _search,
-          onChanged: (_) => setState(() {}),
+        // Without this the keyboard comes back after every date, list or dialog.
+        TapRegion(
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+          child: SearchField(
+            fieldKey: const Key('history-search'),
+            label: 'البحث باسم الطالب أو رقمه الجامعي',
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
         const SizedBox(height: 12),
         OptionField(

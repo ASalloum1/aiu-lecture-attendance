@@ -97,7 +97,7 @@ These instructions apply to every team member and AI assistant working in this r
 
 ### Who builds and explains
 
-masaghannam builds PDF units 5 (FR23-FR30) and 6 (FR31-FR36). In the submission interview **masaghannam explains unit 5** and **Ahmed Salloum explains unit 6**. The file-by-file split is at the top of `docs/specs/04-attendance-reports-submission.md`.
+masaghannam builds PDF units 5 (FR23-FR30) and 6 (FR31-FR36). In the submission interview **masaghannam explains unit 5 and the reports of unit 6 (FR34, FR35)** and **Ahmed Salloum explains the rest of unit 6: search, date filter and home statistics (FR31-FR33, FR36)**. The file-by-file split is at the top of `docs/specs/04-attendance-reports-submission.md`.
 
 ### Rules for any other task
 
