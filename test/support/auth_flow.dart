@@ -243,10 +243,13 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
             ),
             findsOneWidget,
           );
-          // Reports are built now; lectures are still a placeholder.
+          // Reports and the lecture schedule are both built now.
+          if (role != 'supervisor') {
+            expect(find.byKey(const Key('lecture-schedule')), findsOneWidget);
+          }
           expect(
             find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-            role == 'supervisor' ? findsNothing : findsOneWidget,
+            findsNothing,
           );
           for (final path in [
             ...permissions['admin']!.where(
