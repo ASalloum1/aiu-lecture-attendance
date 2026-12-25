@@ -236,10 +236,18 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
             ),
             findsOneWidget,
           );
-          expect(
-            find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-            findsOneWidget,
-          );
+          if (role == 'supervisor') {
+            expect(
+              find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
+              findsOneWidget,
+            );
+          } else {
+            expect(find.byKey(const Key('lecture-schedule')), findsOneWidget);
+            expect(
+              find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
+              findsNothing,
+            );
+          }
           for (final path in [
             ...permissions['admin']!.where(
               (path) => !permissions[role]!.contains(path),
