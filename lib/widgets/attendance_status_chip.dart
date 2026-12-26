@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/attendance.dart';
 
-/// Four buttons to choose one student's state.
+/// Four buttons to choose one student's state. They are disabled when
+/// [onChanged] is null.
 class AttendanceStatusPicker extends StatelessWidget {
   const AttendanceStatusPicker({
     super.key,
@@ -12,11 +13,12 @@ class AttendanceStatusPicker extends StatelessWidget {
   });
   final int studentId;
   final AttendanceStatus? value;
-  final ValueChanged<AttendanceStatus> onChanged;
+  final ValueChanged<AttendanceStatus>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final onChanged = this.onChanged;
     // No check mark, so the four buttons fit on one line of a phone. The
     // chosen one is filled with the app's main colour instead. Very large
     // text still wraps rather than being cut off.
@@ -36,7 +38,7 @@ class AttendanceStatusPicker extends StatelessWidget {
             showCheckmark: false,
             selectedColor: scheme.primary,
             selected: value == status,
-            onSelected: (_) => onChanged(status),
+            onSelected: onChanged == null ? null : (_) => onChanged(status),
           ),
       ],
     );

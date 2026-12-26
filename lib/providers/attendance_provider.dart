@@ -55,7 +55,9 @@ class AttendanceProvider extends ChangeNotifier {
       });
   }
 
+  /// Ignored while saving or loading: the reload would undo the change.
   void mark(int studentId, AttendanceStatus status) {
+    if (saving || loading) return;
     states[studentId] = status;
     error = null;
     success = null;

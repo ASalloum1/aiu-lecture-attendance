@@ -5,11 +5,10 @@ import '../../services/auth_service.dart';
 import '../../services/report_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_helpers.dart';
-import '../../widgets/option_field.dart';
-import '../../widgets/period_filter.dart';
+import '../../widgets/search_field.dart';
 import 'student_report_screen.dart';
 
-/// Reports by subject, student and period (FR29, FR34, FR35).
+/// Reports by subject, student and period (FR34, FR35).
 class AttendanceReportScreen extends StatefulWidget {
   const AttendanceReportScreen({super.key, required this.auth});
   final AuthService auth;
@@ -20,8 +19,9 @@ class AttendanceReportScreen extends StatefulWidget {
 
 class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
   List<AttendanceRecord>? _records;
+  Map<int, String> _subjects = {};
   int? _subject, _student, _opened;
-  DateTime? _from, _to;
+  Period _period = allDates;
   bool _failed = false;
 
   @override
@@ -33,8 +33,14 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
-      final records = await ReportService(widget.auth).records();
-      if (mounted) setState(() => _records = records);
+      final service = ReportService(widget.auth);
+      final subjects = await service.subjects();
+      final records = await service.records();
+      if (!mounted) return;
+      setState(() {
+        _subjects = subjects;
+        _records = records;
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -55,7 +61,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
     final inSubject = [
       for (final r in records)
         if ((_subject == null || r.lecture.subjectId == _subject) &&
-            inPeriod(r.lecture.date, _from, _to))
+            inPeriod(r.lecture.date, _period))
           r,
     ];
     if (_opened != null) {
@@ -78,9 +84,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
         OptionField(
           name: 'report-subject',
           label: 'المادة',
-          options: {
-            for (final r in records) r.lecture.subjectId: r.lecture.subject,
-          },
+          options: _subjects,
           value: _subject,
           onChanged: (value) => setState(() => _subject = value),
         ),
@@ -97,29 +101,16 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
         ),
         const SizedBox(height: 12),
         PeriodFilter(
-          from: _from,
-          to: _to,
-          onChanged: (from, to) => setState(() {
-            _from = from;
-            _to = to;
-          }),
+          period: _period,
+          onChanged: (value) => setState(() => _period = value),
         ),
         const Divider(height: 32),
         const PageHeading('تقرير الحضور'),
         const SizedBox(height: 8),
         if (shown.isEmpty)
           const Text('لا توجد سجلات حضور مطابقة.')
-        else ...[
-          AttendanceSummaryView(
-            records: shown,
-            showPercentages: _student != null && _subject != null,
-          ),
-          if (_student == null || _subject == null)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text('اختر مادة وطالباً لعرض نسبة الحضور والغياب.'),
-            ),
-        ],
+        else
+          AttendanceSummaryView(records: shown),
         const Divider(height: 32),
         const PageHeading('الأكثر غياباً'),
         const SizedBox(height: 8),

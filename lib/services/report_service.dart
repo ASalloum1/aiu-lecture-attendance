@@ -4,7 +4,7 @@ import '../models/user.dart';
 import '../utils/constants.dart';
 import 'auth_service.dart';
 
-/// How many times each state appears, and the two percentages.
+/// How many times each state appears.
 class AttendanceSummary {
   AttendanceSummary(Iterable<AttendanceRecord> records) {
     for (final record in records) {
@@ -14,19 +14,6 @@ class AttendanceSummary {
   final Map<AttendanceStatus, int> _counts = {};
 
   int count(AttendanceStatus status) => _counts[status] ?? 0;
-
-  // Percentage rule (change it here only): excused lectures are left out,
-  // and arriving late still counts as attending.
-  int get _counted =>
-      count(AttendanceStatus.present) +
-      count(AttendanceStatus.late) +
-      count(AttendanceStatus.absent);
-
-  double? _percent(int part) => _counted == 0 ? null : part * 100 / _counted;
-
-  double? get attendancePercent =>
-      _percent(count(AttendanceStatus.present) + count(AttendanceStatus.late));
-  double? get absencePercent => _percent(count(AttendanceStatus.absent));
 }
 
 /// A student and their number of absences, for the ranking report.
@@ -65,13 +52,23 @@ class ReportService {
   ReportService(this.auth);
   final AuthService auth;
 
-  /// Saved attendance that counts: cancelled lectures are left out of every
-  /// report. History still shows their records.
-  Future<List<AttendanceRecord>> records() async {
+  void _requireReports() {
     final user = auth.currentUser;
     if (user == null || !AppDestination.reports.allows(user.role)) {
       throw const AttendanceException('ليس لديك صلاحية لعرض التقارير.');
     }
+  }
+
+  /// Choices for the subject filter, even subjects with no attendance yet.
+  Future<Map<int, String>> subjects() async {
+    _requireReports();
+    return AttendanceDao(auth.database).subjects();
+  }
+
+  /// Saved attendance that counts: cancelled lectures are left out of every
+  /// report. History still shows their records.
+  Future<List<AttendanceRecord>> records() async {
+    _requireReports();
     return [
       for (final record in await AttendanceDao(auth.database).records())
         if (!record.lecture.cancelled) record,

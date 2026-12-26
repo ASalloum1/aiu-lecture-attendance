@@ -79,8 +79,9 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
               AttendanceStatusPicker(
                 studentId: entry.studentId,
                 value: _attendance.states[entry.studentId],
-                onChanged: (status) =>
-                    _attendance.mark(entry.studentId, status),
+                onChanged: _attendance.saving
+                    ? null
+                    : (status) => _attendance.mark(entry.studentId, status),
               ),
             ],
           ],

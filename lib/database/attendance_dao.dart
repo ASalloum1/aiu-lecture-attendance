@@ -58,6 +58,18 @@ class AttendanceDao {
     return rows.map(RosterEntry.fromRow).toList();
   }
 
+  /// Every subject's name by id, including those without attendance.
+  Future<Map<int, String>> subjects() async {
+    final rows = await database.query(
+      'subjects',
+      columns: ['id', 'subject_name'],
+      orderBy: 'subject_name, id',
+    );
+    return {
+      for (final row in rows) row['id'] as int: row['subject_name'] as String,
+    };
+  }
+
   /// Saved attendance, newest lecture first.
   Future<List<AttendanceRecord>> records({int? instructorUserId}) async {
     final rows = await database.rawQuery(

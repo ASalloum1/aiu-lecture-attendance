@@ -17,6 +17,13 @@ class AttendanceService {
     return user;
   }
 
+  /// Stops a save whose user logged out while it was waiting or writing.
+  void _checkSession(User user) {
+    if (auth.currentUser != user) {
+      throw const AttendanceException('انتهت الجلسة. لم يتم حفظ الحضور.');
+    }
+  }
+
   /// An instructor only reaches their own lectures.
   int? _scope(User user) => user.role == UserRole.instructor ? user.id : null;
 
@@ -69,12 +76,15 @@ class AttendanceService {
   }
 
   /// Saves or corrects states. One transaction: all are saved, or none.
+  /// The database may be busy, so the session is checked again when the
+  /// transaction starts and after the last row.
   Future<void> save(int lectureId, Map<int, AttendanceStatus> states) {
     final user = _require(AppDestination.attendance);
     if (states.isEmpty) {
       throw const AttendanceException('لا يوجد طلاب لحفظ حضورهم.');
     }
     return auth.database.transaction((txn) async {
+      _checkSession(user);
       final dao = AttendanceDao(txn);
       await _checkLecture(dao, user, lectureId);
       final registered = {
@@ -93,6 +103,7 @@ class AttendanceService {
           recordedBy: user.id,
         );
       }
+      _checkSession(user);
     });
   }
 }

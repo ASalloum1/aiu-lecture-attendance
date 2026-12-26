@@ -7,8 +7,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/date_helpers.dart';
 import '../../widgets/attendance_status_chip.dart';
 import '../../widgets/confirmation_dialog.dart';
-import '../../widgets/option_field.dart';
-import '../../widgets/period_filter.dart';
 import '../../widgets/search_field.dart';
 
 /// Saved attendance with search, filters and correction
@@ -28,7 +26,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   List<LectureInfo> _lectures = [];
   List<AttendanceRecord>? _records;
   int? _subject, _lecture, _status;
-  DateTime? _from, _to;
+  Period _period = allDates;
   String? _error;
 
   @override
@@ -60,14 +58,16 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   bool _lectureMatches(LectureInfo lecture) =>
       (_subject == null || lecture.subjectId == _subject) &&
       (_lecture == null || lecture.id == _lecture) &&
-      inPeriod(lecture.date, _from, _to);
+      inPeriod(lecture.date, _period);
 
+  /// Part of a name is enough, but a number must be complete: searching 1001
+  /// must not show student 10010.
   bool _matches(AttendanceRecord record) {
     final query = _search.text.trim().toLowerCase();
     return _lectureMatches(record.lecture) &&
         (_status == null || record.status.index == _status) &&
         (record.studentName.toLowerCase().contains(query) ||
-            record.studentNumber.toLowerCase().contains(query));
+            record.studentNumber.toLowerCase() == query);
   }
 
   /// FR27: pick the new state, confirm, then save over the same row.
@@ -137,7 +137,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           child: SearchField(
             fieldKey: const Key('history-search'),
-            label: 'البحث باسم الطالب أو رقمه الجامعي',
+            label: 'البحث باسم الطالب أو رقمه الجامعي كاملاً',
             controller: _search,
             onChanged: (_) => setState(() {}),
           ),
@@ -174,12 +174,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
         ),
         const SizedBox(height: 12),
         PeriodFilter(
-          from: _from,
-          to: _to,
-          onChanged: (from, to) => setState(() {
-            _from = from;
-            _to = to;
-          }),
+          period: _period,
+          onChanged: (value) => setState(() => _period = value),
         ),
         // FR32: choosing a subject also lists its lectures.
         if (_subject != null) ...[
