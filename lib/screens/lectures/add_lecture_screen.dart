@@ -5,7 +5,8 @@ import '../../providers/lecture_provider.dart';
 import '../../theme/app_theme.dart';
 
 class AddLectureScreen extends StatefulWidget {
-  const AddLectureScreen({super.key, required this.provider});
+  const AddLectureScreen({super.key, required this.provider, this.lecture});
+  final Lecture? lecture;
   final LectureProvider provider;
   @override
   State<AddLectureScreen> createState() => _AddLectureScreenState();
@@ -20,6 +21,18 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
   int? section;
   bool busy = false;
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    final lecture = widget.lecture;
+    if (lecture == null) return;
+    section = lecture.section.id;
+    date.text = lecture.date;
+    start.text = lecture.start;
+    end.text = lecture.end;
+    topic.text = lecture.topic ?? '';
+  }
 
   @override
   void dispose() {
@@ -37,7 +50,8 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
       error = null;
     });
     try {
-      await widget.provider.create(
+      await widget.provider.save(
+        lectureId: widget.lecture?.id,
         sectionId: section!,
         date: date.text,
         start: start.text,
@@ -119,7 +133,9 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('إنشاء محاضرة')),
+    appBar: AppBar(
+      title: Text(widget.lecture == null ? 'إنشاء محاضرة' : 'تعديل المحاضرة'),
+    ),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -134,26 +150,33 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      LabeledField(
-                        label: 'الشعبة',
-                        field: DropdownButtonFormField<int>(
-                          key: const Key('lecture-section'),
-                          isExpanded: true,
-                          isDense: false,
-                          itemHeight: null,
-                          items: [
-                            for (final s in widget.provider.schedule!.sections)
-                              DropdownMenuItem(
-                                value: s.id,
-                                child: Text(
-                                  '${s.subject.label} · الشعبة ${s.number}\n${s.instructor.label}\n${s.semester} · \u2066${s.academicYear}\u2069',
+                      if (widget.lecture case final lecture?)
+                        Text(
+                          '${lecture.section.subject.label} · الشعبة ${lecture.section.number}',
+                        )
+                      else
+                        LabeledField(
+                          label: 'الشعبة',
+                          field: DropdownButtonFormField<int>(
+                            key: const Key('lecture-section'),
+                            isExpanded: true,
+                            isDense: false,
+                            itemHeight: null,
+                            items: [
+                              for (final s
+                                  in widget.provider.schedule!.sections)
+                                DropdownMenuItem(
+                                  value: s.id,
+                                  child: Text(
+                                    '${s.subject.label} · الشعبة ${s.number}\n${s.instructor.label}\n${s.semester} · \u2066${s.academicYear}\u2069',
+                                  ),
                                 ),
-                              ),
-                          ],
-                          onChanged: (id) => section = id,
-                          validator: (id) => id == null ? 'اختر الشعبة' : null,
+                            ],
+                            onChanged: (id) => section = id,
+                            validator: (id) =>
+                                id == null ? 'اختر الشعبة' : null,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 16),
                       _input(
                         'date',
