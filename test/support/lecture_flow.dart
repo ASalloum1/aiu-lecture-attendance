@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:aiu_lecture_attendance/database/database_helper.dart';
+import 'package:aiu_lecture_attendance/database/lecture_dao.dart';
 import 'package:aiu_lecture_attendance/main.dart';
 import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
@@ -11,8 +12,15 @@ import 'auth_flow.dart';
 
 const _password = String.fromEnvironment('DEMO_PASSWORD');
 void lectureFlowTests() {
+  _lectureFlow(manage: false);
+  _lectureFlow(manage: true);
+}
+
+void _lectureFlow({required bool manage}) {
   testWidgets(
-    'schedule lectures, validate input, filter live and reopen only own lectures',
+    manage
+        ? 'FR20–22: edit, reject conflicts, cancel and reopen retained lectures'
+        : 'schedule lectures, validate input, filter live and reopen only own lectures',
     (tester) async {
       await tester.runAsync(() async {
         final dir = await Directory.systemTemp.createTemp('aiu-lecture-');
@@ -94,6 +102,102 @@ void lectureFlowTests() {
 
         final mine = find.text('مقدمة في البرمجة');
         final theirs = find.text('بروتوكولات الاتصال');
+        if (manage) {
+          final original = {
+            'section_id': first,
+            'lecture_date': '2027-03-01',
+            'start_time': '09:00',
+            'end_time': '10:30',
+            'topic': 'مقدمة في البرمجة',
+          };
+          final id = await db.insert('lectures', original);
+          await db.insert('lectures', {
+            ...original,
+            'lecture_date': '2027-03-04',
+            'topic': 'محاضرة سابقة',
+            'status': 'completed',
+          });
+          Future<Map<String, Object?>> saved() async => (await db.query(
+            'lectures',
+            where: 'id=?',
+            whereArgs: [id],
+          )).single;
+          final before = await saved();
+          Future<String?> status(int lectureId) => db.transaction(
+            (txn) => LectureDao.statusForAttendance(txn, lectureId),
+          );
+          expect(await status(id), 'scheduled');
+          expect(await status(-1), isNull);
+          final dialog = find.byType(AlertDialog);
+          Finder detail(String value) =>
+              find.descendant(of: dialog, matching: find.textContaining(value));
+          final edit = find.text('تعديل المحاضرة');
+          final cancel = find.text('إلغاء المحاضرة');
+          await open('registrar');
+          await tap(find.text('محاضرة سابقة'));
+          expect(edit, findsNothing);
+          expect(cancel, findsNothing);
+          await tap(find.text('إغلاق'));
+          await choose('filter-day', '2027-03-01');
+          await tap(mine);
+          expect(edit, findsOneWidget);
+          await tap(edit);
+          expect(find.text('09:00'), findsOneWidget);
+          await enter('lecture-date', '2027-02-29');
+          await tap(key('save-lecture'));
+          expect(find.text('أدخل تاريخاً صحيحاً'), findsOneWidget);
+          await enter('lecture-date', '2027-03-04');
+          await tap(key('save-lecture'));
+          await waitFor(tester, find.text('هذه المحاضرة مسجلة مسبقاً.'));
+          expect(await saved(), before);
+          await tap(find.byType(BackButton));
+          expect(detail('2027-03-01'), findsOneWidget);
+          expect(detail('الموضوع: مقدمة في البرمجة'), findsOneWidget);
+          await tap(edit);
+          await enter('lecture-date', '٢٠٢٧-٠٣-٠٣');
+          await enter('lecture-start', '11:00');
+          await enter('lecture-end', '12:30');
+          await enter('lecture-topic', 'الدوال');
+          await tap(key('save-lecture'));
+          await waitFor(tester, detail('الموضوع: الدوال'));
+          for (final value in ['2027-03-03', '11:00', '12:30', 'مجدولة']) {
+            expect(detail(value), findsOneWidget);
+          }
+          await tap(find.text('إغلاق'));
+          final updated = find.text('الدوال');
+          expect(mine, findsNothing);
+          expect(updated, findsOneWidget);
+          expect(find.textContaining('11:00'), findsOneWidget);
+          await tap(updated);
+          await tap(cancel);
+          await tap(find.text('تراجع'));
+          expect(detail('مجدولة'), findsOneWidget);
+          await tap(cancel);
+          await tap(find.text('تأكيد الإلغاء'));
+          await waitFor(tester, detail('الحالة: ملغاة'));
+          expect(edit, findsNothing);
+          expect(cancel, findsNothing);
+          await tap(find.text('إغلاق'));
+          expect(updated, findsOneWidget);
+          expect(find.textContaining('ملغاة'), findsOneWidget);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await db.close();
+          db = await DatabaseHelper.open(path: path, demoPassword: '');
+          expect(await status(id), 'cancelled');
+          expect(await saved(), {
+            ...before,
+            'lecture_date': '2027-03-03',
+            'start_time': '11:00',
+            'end_time': '12:30',
+            'topic': 'الدوال',
+            'status': 'cancelled',
+          });
+          await open('instructor');
+          await tap(updated);
+          expect(detail('الحالة: ملغاة'), findsOneWidget);
+          expect(detail('12:30'), findsOneWidget);
+          return;
+        }
         await open('registrar');
         expect(theirs, findsOneWidget);
         await tap(key('add-lecture'));
@@ -191,6 +295,8 @@ void lectureFlowTests() {
         await tap(mine);
         final dialog = find.byType(AlertDialog);
         expect(dialog, findsOneWidget);
+        expect(find.text('تعديل المحاضرة'), findsNothing);
+        expect(find.text('إلغاء المحاضرة'), findsNothing);
         for (final detail in [
           'تفاصيل المحاضرة',
           'البرمجة (CS1) · الشعبة 1',

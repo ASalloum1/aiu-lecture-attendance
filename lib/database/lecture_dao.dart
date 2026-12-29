@@ -10,11 +10,11 @@ class LectureDao {
   LectureDao(this.auth);
   final AuthService auth;
 
-  User _user({bool creating = false}) {
+  User _user({bool writing = false}) {
     final user = auth.currentUser;
     if (user == null ||
         !AppDestination.lectures.allows(user.role) ||
-        (creating && user.role == UserRole.instructor)) {
+        (writing && user.role == UserRole.instructor)) {
       throw const LectureException('ليس لديك صلاحية لهذا الإجراء.');
     }
     return user;
@@ -79,8 +79,23 @@ class LectureDao {
     required String start,
     required String end,
     required String topic,
+  }) => save(
+    sectionId: sectionId,
+    date: date,
+    start: start,
+    end: end,
+    topic: topic,
+  );
+
+  Future<Schedule> save({
+    int? lectureId,
+    required int sectionId,
+    required String date,
+    required String start,
+    required String end,
+    required String topic,
   }) => auth.database.transaction((txn) async {
-    final user = _user(creating: true);
+    final user = _user(writing: true);
     final error =
         LectureInput.dateError(date) ??
         LectureInput.timeError(start) ??
@@ -103,24 +118,75 @@ class LectureDao {
     final duplicate = await txn.query(
       'lectures',
       columns: ['id'],
-      where: "section_id=? AND lecture_date=? AND start_time=? AND end_time=? AND status <> 'cancelled'",
-      whereArgs: [sectionId, day, from, to],
+      where: [
+        'section_id=? AND lecture_date=? AND start_time=? AND end_time=?',
+        "status <> 'cancelled'",
+        if (lectureId != null) 'id <> ?',
+      ].join(' AND '),
+      whereArgs: [sectionId, day, from, to, ?lectureId],
       limit: 1,
     );
     if (duplicate.isNotEmpty) {
       throw const LectureException('هذه المحاضرة مسجلة مسبقاً.');
     }
-    if (_user(creating: true) != user) {
+    if (_user(writing: true) != user) {
       throw const LectureException('انتهت الجلسة.');
     }
-    await txn.insert('lectures', {
-      'section_id': sectionId,
+    final values = {
       'lecture_date': day,
       'start_time': from,
       'end_time': to,
       'topic': topic.trim().isEmpty ? null : topic.trim(),
-      'status': 'scheduled',
-    });
+    };
+    if (lectureId == null) {
+      await txn.insert('lectures', {
+        ...values,
+        'section_id': sectionId,
+        'status': 'scheduled',
+      });
+    } else {
+      await _updateScheduled(txn, lectureId, sectionId, values);
+    }
     return _read(txn);
   });
+
+  Future<Schedule> cancel(Lecture lecture) =>
+      auth.database.transaction((txn) async {
+        _user(writing: true);
+        await _updateScheduled(txn, lecture.id, lecture.section.id, {
+          'status': 'cancelled',
+        });
+        return _read(txn);
+      });
+
+  Future<void> _updateScheduled(
+    Transaction txn,
+    int id,
+    int sectionId,
+    Map<String, Object?> values,
+  ) async {
+    final changed = await txn.update(
+      'lectures',
+      values,
+      where: "id=? AND section_id=? AND status='scheduled'",
+      whereArgs: [id, sectionId],
+    );
+    if (changed != 1) {
+      throw const LectureException('المحاضرة غير موجودة أو لم تعد مجدولة.');
+    }
+  }
+
+  /// Read inside the attendance write transaction. Null means missing.
+  static Future<String?> statusForAttendance(
+    DatabaseExecutor txn,
+    int lectureId,
+  ) async {
+    final rows = await txn.query(
+      'lectures',
+      columns: ['status'],
+      where: 'id=?',
+      whereArgs: [lectureId],
+    );
+    return rows.singleOrNull?['status'] as String?;
+  }
 }
