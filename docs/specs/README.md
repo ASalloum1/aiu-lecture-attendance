@@ -45,7 +45,7 @@ Resolved by the user on 2026-12-11: provided email addresses must be unique with
 
 ### C2: Attendance and Absence Percentages
 
-FR29 requires a student's attendance percentage for a subject; the learning objectives on PDF page 1 and the reports screen on page 12 also require absence percentage. The PDF does not define either formula, how late and excused states affect them, or which lectures form their denominators. Confirm both formulas and their counted lectures before implementation. Do not assume absence is 100 minus attendance. Recording all four attendance states and displaying their counts does not require inventing these formulas.
+Resolved by the project owner. Use the [duration-weighted formulas and counted lectures](../adr/0006-attendance-percentages.md) for both measures.
 
 ## Execution Checkpoint
 

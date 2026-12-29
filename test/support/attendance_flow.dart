@@ -225,6 +225,84 @@ void attendanceFlowTests() {
     },
   );
 
+  void expectPercentages(String present, String absent) {
+    expect(stat('percent-attendance', '\u2066$present%\u2069'), findsOneWidget);
+    expect(stat('percent-absence', '\u2066$absent%\u2069'), findsOneWidget);
+  }
+
+  testWidgets(
+    'FR29 weights minutes and refreshes after filters and correction',
+    (tester) async {
+      await tester.runAsync(() async {
+        final auth = await open(tester, 'admin');
+        await db.update(
+          'lectures',
+          {'end_time': '09:45'},
+          where: 'id=?',
+          whereArgs: [earlier],
+        );
+        await db.insert('subjects', {
+          'subject_code': 'CS2',
+          'subject_name': 'الشبكات',
+        });
+        final service = AttendanceService(auth.service);
+        await service.save(earlier, {
+          students.first: AttendanceStatus.excused,
+          students.last: AttendanceStatus.present,
+        });
+        await service.save(lecture, {
+          students.first: AttendanceStatus.late,
+          students.last: AttendanceStatus.present,
+        });
+        await db.insert('attendance', {
+          'student_id': students.first,
+          'lecture_id': cancelled,
+          'attendance_status': 'absent',
+        });
+
+        Future<void> choose(String field, String label) async {
+          await tap(
+            tester,
+            find.byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith(
+                    'report-$field-',
+                  ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tap(tester, find.text(label).last);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> report() async {
+          await go(tester, 'reports');
+          await waitFor(tester, key('report-subject-null'));
+          await choose('subject', 'البرمجة (CS1)');
+          expect(key('percent-attendance'), findsNothing);
+          await choose('student', 'أحمد (1001)');
+        }
+
+        await report();
+        expectPercentages('66.67', '33.33');
+        expect(stat('count-excused', '1'), findsOneWidget);
+        await choose('student', 'تالا (1003)');
+        expectPercentages('100.00', '0.00');
+        await choose('subject', 'الشبكات (CS2)');
+        expect(find.text('لا توجد سجلات حضور مطابقة.'), findsOneWidget);
+        expect(find.textContaining('%'), findsNothing);
+        await go(tester, 'attendance-history');
+        await tap(tester, key('correct-$lecture-${students.first}'));
+        await tap(tester, key('correct-absent'));
+        await tap(tester, key('confirm-yes'));
+        await waitFor(tester, find.text('تم تعديل الحضور.'));
+        await report();
+        expectPercentages('0.00', '100.00');
+      });
+    },
+  );
+
   testWidgets('take, keep, correct and report attendance', (tester) async {
     await tester.runAsync(() async {
       await open(tester, 'instructor');
@@ -303,9 +381,7 @@ void attendanceFlowTests() {
       await tester.pumpAndSettle();
       expect(stat('count-absent', '1'), findsOneWidget);
       expect(stat('count-present', '1'), findsOneWidget);
-      // Percentages wait for the confirmed formulas (C2).
-      expect(find.textContaining('%'), findsNothing);
-      expect(find.textContaining('نسبة'), findsNothing);
+      expectPercentages('50.00', '50.00');
 
       // A lecture cancelled after it was marked no longer counts in reports.
       await db.update(

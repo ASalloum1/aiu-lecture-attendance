@@ -8,7 +8,7 @@ import '../../utils/date_helpers.dart';
 import '../../widgets/search_field.dart';
 import 'student_report_screen.dart';
 
-/// Reports by subject, student and period (FR34, FR35).
+/// Reports by subject, student and period (FR29, FR34, FR35).
 class AttendanceReportScreen extends StatefulWidget {
   const AttendanceReportScreen({super.key, required this.auth});
   final AuthService auth;
@@ -110,7 +110,10 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
         if (shown.isEmpty)
           const Text('لا توجد سجلات حضور مطابقة.')
         else
-          AttendanceSummaryView(records: shown),
+          AttendanceSummaryView(
+            records: shown,
+            showPercentages: _student != null && _subject != null,
+          ),
         const Divider(height: 32),
         const PageHeading('الأكثر غياباً'),
         const SizedBox(height: 8),
