@@ -498,6 +498,7 @@ void attendanceFlowTests() {
       for (final (query, count) in [
         ('1001', 1),
         ('10010', 1),
+        ('١٠٠١', 1), // Arabic digits mean the same number.
         ('1002', 0), // A real student with nothing saved.
         ('أحم', 2), // Part of a name still works.
         ('سالم', 1),

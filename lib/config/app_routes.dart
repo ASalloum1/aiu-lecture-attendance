@@ -6,12 +6,13 @@ import '../screens/attendance/attendance_history_screen.dart';
 import '../screens/attendance/select_lecture_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/instructors/instructors_list_screen.dart';
 import '../screens/lectures/lectures_list_screen.dart';
 import '../screens/reports/attendance_report_screen.dart';
 import '../screens/sections/enrollments_screen.dart';
 import '../screens/sections/sections_list_screen.dart';
 import '../screens/students/students_list_screen.dart';
-import '../theme/app_theme.dart';
+import '../screens/subjects/subjects_list_screen.dart';
 import '../utils/constants.dart';
 
 class AppRoutes {
@@ -88,15 +89,13 @@ class AppRoutes {
       key: ObjectKey(user),
       auth: auth.service,
     ),
-    _ => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        IconChip(icon: destination.icon),
-        const SizedBox(height: 16),
-        PageHeading(destination.title),
-        const SizedBox(height: 16),
-        const Text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-      ],
+    AppDestination.instructors => InstructorsListScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
+    AppDestination.subjects => SubjectsListScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
     ),
   };
 }

@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/lecture.dart';
+import '../models/section.dart';
 import '../models/student.dart';
 
 class StudentDao {
@@ -14,13 +16,18 @@ class StudentDao {
     return rows.map(Student.fromRow).toList();
   }
 
-  Future<void> insert(Student student) => database.transaction((txn) async {
-    final number = student.number.trim();
+  /// Adds a new student, or updates the saved one when it has an id
+  /// (FR6, FR8).
+  Future<void> save(Student student) => database.transaction((txn) async {
+    // Ids start at 1, so 0 matches nobody when the student is new.
+    final id = student.id ?? 0;
+    // ١٠٠١ and 1001 are the same number, so store one form.
+    final number = LectureInput.normalize(student.number);
     final existing = await txn.query(
       'students',
       columns: ['id'],
-      where: 'student_number = ?',
-      whereArgs: [number],
+      where: 'student_number = ? AND id <> ?',
+      whereArgs: [number, id],
       limit: 1,
     );
     if (existing.isNotEmpty) {
@@ -31,7 +38,8 @@ class StudentDao {
       final addresses = await txn.query(
         'students',
         columns: ['email'],
-        where: 'email IS NOT NULL',
+        where: 'email IS NOT NULL AND id <> ?',
+        whereArgs: [id],
       );
       final key = email.toLowerCase();
       if (addresses.any(
@@ -40,13 +48,74 @@ class StudentDao {
         throw const StudentException('البريد الإلكتروني مستخدم بالفعل');
       }
     }
-    await txn.insert('students', {
+    final values = {
       'student_number': number,
       'full_name': student.name.trim(),
       'email': email == '' ? null : email,
       'phone': student.phone,
       'department': student.department,
       'enrollment_year': student.year,
-    });
+    };
+    if (student.id == null) {
+      await txn.insert('students', values);
+    } else {
+      _found(
+        await txn.update('students', values, where: 'id = ?', whereArgs: [id]),
+      );
+    }
   });
+
+  /// FR9: only a student without enrollments or attendance can be deleted.
+  Future<void> delete(int id) => database.transaction((txn) async {
+    final linked = await txn.rawQuery(
+      '''
+      SELECT 1 FROM enrollments WHERE student_id = ?
+      UNION ALL SELECT 1 FROM attendance WHERE student_id = ?
+      LIMIT 1
+      ''',
+      [id, id],
+    );
+    if (linked.isNotEmpty) {
+      throw const StudentException(
+        'لا يمكن حذف الطالب لارتباطه بسجلات. يمكنك تعطيله بدلاً من ذلك.',
+      );
+    }
+    _found(await txn.delete('students', where: 'id = ?', whereArgs: [id]));
+  });
+
+  /// FR9: the student's records stay as they are; only the flag changes.
+  Future<void> setActive(int id, {required bool active}) async => _found(
+    await database.update(
+      'students',
+      {'is_active': active ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    ),
+  );
+
+  /// FR10: the sections where the student is registered now.
+  Future<List<Section>> sections(int studentId) async {
+    final rows = await database.rawQuery(
+      '''
+      SELECT s.id, s.subject_id, s.instructor_id, s.section_number,
+        s.semester, s.academic_year, m.subject_name, m.subject_code,
+        u.full_name, u.username
+      FROM enrollments e
+      JOIN sections s ON s.id = e.section_id
+      JOIN subjects m ON m.id = s.subject_id
+      JOIN instructors i ON i.id = s.instructor_id
+      JOIN users u ON u.id = i.user_id
+      WHERE e.student_id = ? AND e.status = 'active'
+      ORDER BY s.id DESC
+      ''',
+      [studentId],
+    );
+    return rows.map(Section.fromRow).toList();
+  }
+
+  void _found(int changedRows) {
+    if (changedRows != 1) {
+      throw const StudentException('الطالب غير موجود. حدّث القائمة.');
+    }
+  }
 }

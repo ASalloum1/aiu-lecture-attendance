@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/attendance.dart';
+import '../../models/lecture.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
@@ -68,7 +69,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
     return _lectureMatches(record.lecture) &&
         (_status == null || record.status == _status) &&
         (record.studentName.toLowerCase().contains(query) ||
-            record.studentNumber.toLowerCase() == query);
+            LectureInput.normalize(record.studentNumber).toLowerCase() ==
+                LectureInput.normalize(query));
   }
 
   /// FR27: pick the new state, confirm, then save over the same row.
