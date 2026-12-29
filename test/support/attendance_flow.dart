@@ -133,6 +133,33 @@ void attendanceFlowTests() {
       row['student_id'] as int: row['attendance_status'] as String,
   };
 
+  testWidgets(
+    'committed attendance stays successful if the roster becomes unavailable',
+    (tester) async {
+      await tester.runAsync(() async {
+        await open(tester, 'admin');
+        await go(tester, 'attendance');
+        await tap(tester, key('lecture-$lecture'));
+        await waitFor(tester, key('attendance-save'));
+        for (final id in students) {
+          await tap(tester, key('status-$id-present'));
+        }
+        // Make a post-save roster read fail once all rows are written.
+        await db.execute("""
+        CREATE TRIGGER close_lecture AFTER INSERT ON attendance
+        WHEN (SELECT count(*) FROM attendance) = 3
+        BEGIN UPDATE lectures SET status='cancelled' WHERE id=NEW.lecture_id; END
+      """);
+        await tap(tester, key('attendance-save'));
+        await waitFor(tester, find.text('جارٍ الحفظ…'), absent: true);
+        expect(await saved(lecture), {
+          for (final id in students) id: 'present',
+        });
+        expect(find.text('تم حفظ الحضور بنجاح.'), findsOneWidget);
+      });
+    },
+  );
+
   testWidgets('take, keep, correct and report attendance', (tester) async {
     await tester.runAsync(() async {
       await open(tester, 'instructor');

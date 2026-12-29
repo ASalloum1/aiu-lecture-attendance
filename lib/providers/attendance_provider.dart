@@ -21,7 +21,7 @@ class AttendanceProvider extends ChangeNotifier {
   bool _disposed = false;
 
   /// True when this lecture already has saved attendance.
-  bool get alreadySaved => roster.any((entry) => entry.status != null);
+  bool alreadySaved = false;
   int get missing =>
       roster.where((entry) => !states.containsKey(entry.studentId)).length;
 
@@ -34,7 +34,14 @@ class AttendanceProvider extends ChangeNotifier {
     error = null;
     _changed();
     try {
-      await _read();
+      roster = await _service.roster(lecture.id);
+      states
+        ..clear()
+        ..addAll({
+          for (final entry in roster)
+            if (entry.status != null) entry.studentId: entry.status!,
+        });
+      alreadySaved = states.isNotEmpty;
     } on AttendanceException catch (e) {
       error = e.message;
     } catch (_) {
@@ -45,17 +52,7 @@ class AttendanceProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _read() async {
-    roster = await _service.roster(lecture.id);
-    states
-      ..clear()
-      ..addAll({
-        for (final entry in roster)
-          if (entry.status != null) entry.studentId: entry.status!,
-      });
-  }
-
-  /// Ignored while saving or loading: the reload would undo the change.
+  /// Keep the selection stable until the transaction finishes.
   void mark(int studentId, AttendanceStatus status) {
     if (saving || loading) return;
     states[studentId] = status;
@@ -76,7 +73,9 @@ class AttendanceProvider extends ChangeNotifier {
     _changed();
     try {
       await _service.save(lecture.id, Map.of(states));
-      await _read();
+      // The transaction committed the selected states. A second read could
+      // fail independently and incorrectly report a failed save.
+      alreadySaved = true;
       success = 'تم حفظ الحضور بنجاح.';
     } on AttendanceException catch (e) {
       error = e.message;
