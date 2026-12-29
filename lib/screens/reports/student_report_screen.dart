@@ -6,12 +6,20 @@ import '../../widgets/stat_card.dart';
 
 /// How many times each state appears in [records] (FR35).
 class AttendanceSummaryView extends StatelessWidget {
-  const AttendanceSummaryView({super.key, required this.records});
+  const AttendanceSummaryView({
+    super.key,
+    required this.records,
+    required this.showPercentages,
+  });
   final List<AttendanceRecord> records;
+  final bool showPercentages;
+
+  String _percent(double value) => '\u2066${value.toStringAsFixed(2)}%\u2069';
 
   @override
   Widget build(BuildContext context) {
     final summary = AttendanceSummary(records);
+    final rates = showPercentages ? attendancePercentages(records) : null;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -22,6 +30,19 @@ class AttendanceSummaryView extends StatelessWidget {
             label: status.label,
             value: '${summary.count(status)}',
           ),
+        if (rates != null) ...[
+          StatCard(
+            key: const Key('percent-attendance'),
+            label: 'نسبة الحضور',
+            value: _percent(rates.attendance),
+          ),
+          StatCard(
+            key: const Key('percent-absence'),
+            label: 'نسبة الغياب',
+            value: _percent(rates.absence),
+          ),
+        ] else if (showPercentages)
+          const Text('لا تتوفر بيانات كافية لحساب النسب.'),
       ],
     );
   }
@@ -64,7 +85,7 @@ class StudentReportScreen extends StatelessWidget {
           Text('الرقم الجامعي: ${records.first.studentNumber}'),
           Text(records.first.lecture.subject),
           const SizedBox(height: 16),
-          AttendanceSummaryView(records: records),
+          AttendanceSummaryView(records: records, showPercentages: true),
           for (final record in records)
             ListTile(
               contentPadding: EdgeInsets.zero,

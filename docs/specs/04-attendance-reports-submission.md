@@ -2,7 +2,7 @@
 
 Status: approved and published as [SPEC 04, issue #24](https://github.com/ASalloum1/aiu-lecture-attendance/issues/24).
 
-Source: [university requirements PDF](../requirements/project-requirements.pdf), percentage objectives on page 1, FR23-FR30 on page 3, FR31-FR36 on page 4, attendance schema on pages 8-10, screens on pages 11-12, and testing/submission requirements on pages 13-15. Apply the [shared requirements and testing rules](README.md), including unresolved detail C2.
+Source: [university requirements PDF](../requirements/project-requirements.pdf), percentage objectives on page 1, FR23-FR30 on page 3, FR31-FR36 on page 4, attendance schema on pages 8-10, screens on pages 11-12, and testing/submission requirements on pages 13-15. Apply the [shared requirements and testing rules](README.md), including decision C2.
 
 ## Problem Statement
 
@@ -39,7 +39,7 @@ Provide the attendance and report flows on top of the existing academic records,
 - Respect staff permissions and the instructor's own lecture access. Integrate the invalid-lecture guard from FR22 so cancellation or a nonexistent lecture prevents attendance storage.
 - Provide attendance recording, attendance history, student/subject/date search, the specified reports, and dashboard statistics using the shared Arabic interface.
 - Cover both dashboard descriptions in the PDF: student, subject, lecture, and attendance-record totals in FR36, plus section count and today's lectures shown in the page 11 dashboard description.
-- Calculate the attendance and absence percentages only after C2 is resolved. Do not invent how late/excused states or the set of counted lectures affect either percentage, or assume absence is 100 minus attendance.
+- Calculate both percentages using [C2](../adr/0006-attendance-percentages.md) for one student and subject within the selected period.
 - Counts and reports must reflect saved attendance and authorized corrections. Student-detail presentation remains in specification 02 and uses these saved records.
 - Keep reporting inside the application; the PDF requires report views and does not request an export feature.
 
@@ -64,7 +64,7 @@ Use the approved user-interface-to-SQLite boundary and actual persisted records:
 - **FR26:** Saving or correcting attendance does not create duplicate student-lecture rows.
 - **FR27:** An authorized correction changes the saved state; users without the required permission cannot make the correction.
 - **FR28:** Student and lecture history views show the corresponding saved records.
-- **FR29:** After C2 is resolved, verify both approved percentage formulas against known attendance data, including their agreed boundary cases.
+- **FR29:** Verify both approved percentage formulas against known attendance data, including their agreed boundary cases.
 - **FR30:** Success confirmation appears for a successful save; an unsuccessful save is not presented as successful.
 - **FR31:** Student searches show the selected student's attendance.
 - **FR32:** Subject searches show the corresponding lectures and attendance records.
@@ -85,7 +85,6 @@ Authentication, academic-record writes, section registration, and lecture-manage
 ## Further Notes
 
 - Depends on the data and permissions supplied by specifications 01-03. Integration and submission happen after their applicable functionality exists.
-- Resolve C2 before implementing attendance and absence percentages; leave no unapproved formula hidden in code or tests.
 - Student assignments remain undecided. Coordinating the final report does not transfer every contributor's testing, screenshots, and contribution documentation to this specification's eventual owner.
 
 ## Implementation Sub-issues

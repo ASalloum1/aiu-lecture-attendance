@@ -1,5 +1,6 @@
 import '../database/attendance_dao.dart';
 import '../models/attendance.dart';
+import '../models/lecture.dart';
 import '../models/user.dart';
 import '../utils/constants.dart';
 import 'auth_service.dart';
@@ -14,6 +15,38 @@ class AttendanceSummary {
   final Map<AttendanceStatus, int> _counts = {};
 
   int count(AttendanceStatus status) => _counts[status] ?? 0;
+}
+
+/// FR29, decision C2. The report query has already excluded cancelled lectures.
+({double attendance, double absence})? attendancePercentages(
+  Iterable<AttendanceRecord> records,
+) {
+  int minutes(String time) =>
+      int.parse(time.substring(0, 2)) * 60 + int.parse(time.substring(3));
+
+  var attended = 0;
+  var missed = 0;
+  for (final record in records) {
+    final lecture = record.lecture;
+    final start = lecture.startTime;
+    final end = lecture.endTime;
+    if (LectureInput.timeError(start) != null ||
+        LectureInput.timeError(end, start: start) != null) {
+      return null;
+    }
+    final duration =
+        minutes(LectureInput.normalize(end)) -
+        minutes(LectureInput.normalize(start));
+    switch (record.status) {
+      case AttendanceStatus.present || AttendanceStatus.late:
+        attended += duration;
+      case AttendanceStatus.absent || AttendanceStatus.excused:
+        missed += duration;
+    }
+  }
+  final total = attended + missed;
+  if (total == 0) return null;
+  return (attendance: attended * 100 / total, absence: missed * 100 / total);
 }
 
 /// A student and their number of absences, for the ranking report.
