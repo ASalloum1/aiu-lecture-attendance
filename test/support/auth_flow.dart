@@ -226,7 +226,14 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
           final link = find.byKey(Key('menu$destination'));
           await tester.ensureVisible(link);
           await tester.tap(link);
-          await tester.pumpAndSettle();
+          // The reports page loads from the database before it settles.
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await waitFor(
+            tester,
+            find.byType(CircularProgressIndicator),
+            absent: true,
+          );
           expect(
             find.descendant(
               of: find.byType(AppBar),
@@ -236,18 +243,14 @@ void authFlowTests({bool checkResponsiveLayout = false}) {
             ),
             findsOneWidget,
           );
-          if (role == 'supervisor') {
-            expect(
-              find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-              findsOneWidget,
-            );
-          } else {
+          // Reports and the lecture schedule are both built now.
+          if (role != 'supervisor') {
             expect(find.byKey(const Key('lecture-schedule')), findsOneWidget);
-            expect(
-              find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
-              findsNothing,
-            );
           }
+          expect(
+            find.text('ستتوفر هذه الوحدة بعد اكتمال تنفيذها.'),
+            findsNothing,
+          );
           for (final path in [
             ...permissions['admin']!.where(
               (path) => !permissions[role]!.contains(path),

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 import '../providers/auth_provider.dart';
+import '../screens/attendance/attendance_history_screen.dart';
+import '../screens/attendance/select_lecture_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/lectures/lectures_list_screen.dart';
+import '../screens/reports/attendance_report_screen.dart';
 import '../screens/sections/enrollments_screen.dart';
 import '../screens/sections/sections_list_screen.dart';
 import '../screens/students/students_list_screen.dart';
@@ -44,7 +47,23 @@ class AppRoutes {
       'ليس لديك صلاحية لفتح هذه الصفحة.',
       key: Key('access-denied'),
     ),
-    AppDestination.home => DashboardScreen(user: user),
+    AppDestination.home => DashboardScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+      user: user,
+    ),
+    AppDestination.attendance => SelectLectureScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
+    AppDestination.history => AttendanceHistoryScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
+    AppDestination.reports => AttendanceReportScreen(
+      key: ObjectKey(user),
+      auth: auth.service,
+    ),
     AppDestination.users => CreateAccountForm(
       key: ObjectKey(user),
       auth: auth.service,
