@@ -10,6 +10,19 @@ import '../../utils/constants.dart';
 import '../../utils/date_helpers.dart';
 import '../../widgets/stat_card.dart';
 
+/// Opens [page] from the menu or the shortcuts. Home stays below every other
+/// page, so the phone's Back button returns to it instead of closing the app.
+void _openPage(BuildContext context, AppDestination page) {
+  final navigator = Navigator.of(context);
+  if (page == AppDestination.home) {
+    navigator.pushNamedAndRemoveUntil(page.path, (_) => false);
+  } else if (navigator.canPop()) {
+    navigator.pushReplacementNamed(page.path);
+  } else {
+    navigator.pushNamed(page.path);
+  }
+}
+
 /// Home page: totals, today's lectures and shortcuts (FR36).
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.auth, required this.user});
@@ -24,11 +37,16 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   DashboardData? _data;
   bool _failed = false;
+  bool _visible = false;
 
+  /// Runs when the page opens, and when the user comes back to it, so the
+  /// totals include what was changed on the other pages.
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.of(context)?.isCurrent ?? true;
+    if (visible && !_visible) _load();
+    _visible = visible;
   }
 
   Future<void> _load() async {
@@ -120,8 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 key: Key('quick${item.path}'),
                 avatar: Icon(item.icon),
                 label: Text(item.title),
-                onPressed: () =>
-                    Navigator.of(context).pushReplacementNamed(item.path),
+                onPressed: () => _openPage(context, item),
               ),
           ],
         ),
@@ -228,7 +245,7 @@ class AppShell extends StatelessWidget {
                         selected: item == destination,
                         onTap: () {
                           Navigator.of(context).pop();
-                          Navigator.of(context).pushReplacementNamed(item.path);
+                          _openPage(context, item);
                         },
                       ),
                     ),

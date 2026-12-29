@@ -36,23 +36,15 @@ class UserDao {
     required String email,
     required UserRole role,
   }) => database.transaction((txn) async {
-    if ((await txn.query(
-      'users',
-      columns: ['id'],
-      where: 'username = ?',
-      whereArgs: [username],
-      limit: 1,
-    )).isNotEmpty) {
+    // Compare in Dart: SQLite's lower() changes only English letters.
+    final users = await txn.query('users', columns: ['username', 'email']);
+    bool used(String column, String value) => users.any(
+      (row) => (row[column] as String?)?.toLowerCase() == value.toLowerCase(),
+    );
+    if (used('username', username)) {
       throw const AccountCreationException('اسم المستخدم مستخدم بالفعل');
     }
-    if (email.isNotEmpty &&
-        (await txn.query(
-          'users',
-          columns: ['id'],
-          where: 'lower(email) = lower(?)',
-          whereArgs: [email],
-          limit: 1,
-        )).isNotEmpty) {
+    if (email.isNotEmpty && used('email', email)) {
       throw const AccountCreationException('البريد الإلكتروني مستخدم بالفعل');
     }
     await txn.insert('users', {

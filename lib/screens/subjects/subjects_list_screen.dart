@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../database/subject_dao.dart';
-import '../../models/lecture.dart';
 import '../../models/subject.dart';
 import '../../services/auth_service.dart';
+import '../../utils/validators.dart';
 import '../../widgets/search_field.dart';
 import 'add_subject_screen.dart';
 
@@ -58,9 +58,9 @@ class _SubjectsListScreenState extends State<SubjectsListScreen> {
   void _close() => setState(() => _editing = false);
 
   bool _matches(Subject subject) {
-    final query = _search.text.trim().toLowerCase();
-    return subject.name.toLowerCase().contains(query) ||
-        subject.code.toLowerCase().contains(LectureInput.normalize(query));
+    final query = searchText(_search.text);
+    return searchText(subject.name).contains(query) ||
+        searchText(subject.code).contains(query);
   }
 
   @override

@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import '../database/attendance_dao.dart';
 import '../database/student_dao.dart';
 import '../models/attendance.dart';
-import '../models/lecture.dart';
 import '../models/section.dart';
 import '../models/student.dart';
 import '../services/auth_service.dart';
@@ -30,10 +29,8 @@ class StudentProvider extends ChangeNotifier {
   bool get empty => _students.isEmpty;
   Iterable<Student> get matches => _students.where(
     (student) =>
-        student.name.toLowerCase().contains(_query) ||
-        LectureInput.normalize(student.number)
-            .toLowerCase()
-            .contains(LectureInput.normalize(_query)),
+        searchText(student.name).contains(_query) ||
+        searchText(student.number).contains(_query),
   );
 
   Student? byId(int? id) =>
@@ -48,7 +45,7 @@ class StudentProvider extends ChangeNotifier {
   }
 
   void search(String value) {
-    _query = value.trim().toLowerCase();
+    _query = searchText(value);
     notifyListeners();
   }
 
@@ -82,7 +79,8 @@ class StudentProvider extends ChangeNotifier {
     final error =
         number(student.number) ??
         Validators.fullName(student.name) ??
-        Validators.email(student.email);
+        Validators.email(student.email) ??
+        Validators.phone(student.phone);
     if (error != null) throw StudentException(error);
     await dao.save(student);
     if (!_disposed) await load();

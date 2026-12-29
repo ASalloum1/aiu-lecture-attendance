@@ -2,6 +2,7 @@ import '../database/attendance_dao.dart';
 import '../models/attendance.dart';
 import '../models/user.dart';
 import '../utils/constants.dart';
+import '../utils/date_helpers.dart';
 import 'auth_service.dart';
 
 /// The rules around attendance: who may see or change it, and when.
@@ -46,7 +47,8 @@ class AttendanceService {
     });
   }
 
-  /// FR22: the lecture must exist, be yours and not be cancelled.
+  /// FR22: the lecture must exist, be yours, not be cancelled, and its day
+  /// must have come.
   Future<void> _checkLecture(
     AttendanceDao dao,
     User user,
@@ -63,6 +65,9 @@ class AttendanceService {
     }
     if (found.single.cancelled) {
       throw const AttendanceException('لا يمكن تسجيل الحضور لمحاضرة ملغاة.');
+    }
+    if (found.single.date.compareTo(isoDate(DateTime.now())) > 0) {
+      throw const AttendanceException('لا يمكن تسجيل الحضور قبل يوم المحاضرة.');
     }
   }
 

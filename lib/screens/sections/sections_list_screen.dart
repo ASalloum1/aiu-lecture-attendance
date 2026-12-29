@@ -105,18 +105,22 @@ class _SectionsListScreenState extends State<SectionsListScreen> {
     ),
   );
 
-  Widget _input(String key, String label, TextEditingController controller) =>
-      LabeledField(
-        label: label,
-        field: TextFormField(
-          key: Key(key),
-          controller: controller,
-          textInputAction: controller == _number
-              ? TextInputAction.done
-              : TextInputAction.next,
-          validator: (value) => Validators.requiredText(value, label),
-        ),
-      );
+  Widget _input(
+    String key,
+    String label,
+    TextEditingController controller, {
+    FormFieldValidator<String>? validator,
+  }) => LabeledField(
+    label: label,
+    field: TextFormField(
+      key: Key(key),
+      controller: controller,
+      textInputAction: controller == _number
+          ? TextInputAction.done
+          : TextInputAction.next,
+      validator: validator ?? (value) => Validators.requiredText(value, label),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +166,12 @@ class _SectionsListScreenState extends State<SectionsListScreen> {
                   const SizedBox(height: 16),
                   _input('section-semester', 'الفصل الدراسي', _semester),
                   const SizedBox(height: 16),
-                  _input('section-year', 'العام الدراسي', _year),
+                  _input(
+                    'section-year',
+                    'العام الدراسي',
+                    _year,
+                    validator: Validators.academicYear,
+                  ),
                   const SizedBox(height: 16),
                   _input('section-number', 'رقم الشعبة', _number),
                   const SizedBox(height: 16),

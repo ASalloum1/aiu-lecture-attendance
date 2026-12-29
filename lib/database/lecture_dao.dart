@@ -129,6 +129,22 @@ class LectureDao {
     if (duplicate.isNotEmpty) {
       throw const LectureException('هذه المحاضرة مسجلة مسبقاً.');
     }
+    // A section cannot attend two lectures at once. One may start exactly when
+    // another ends. Ids start at 1, so 0 excludes nothing for a new lecture.
+    final overlap = await txn.query(
+      'lectures',
+      columns: ['id'],
+      where:
+          'section_id=? AND lecture_date=? AND start_time<? AND end_time>? '
+          "AND status <> 'cancelled' AND id <> ?",
+      whereArgs: [sectionId, day, to, from, lectureId ?? 0],
+      limit: 1,
+    );
+    if (overlap.isNotEmpty) {
+      throw const LectureException(
+        'وقت المحاضرة يتداخل مع محاضرة أخرى للشعبة نفسها.',
+      );
+    }
     if (_user(writing: true) != user) {
       throw const LectureException('انتهت الجلسة.');
     }

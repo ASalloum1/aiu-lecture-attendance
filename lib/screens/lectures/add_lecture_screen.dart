@@ -132,99 +132,103 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.lecture == null ? 'إنشاء محاضرة' : 'تعديل المحاضرة'),
-    ),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SoftCard(
-              child: AbsorbPointer(
-                absorbing: busy,
-                child: Form(
-                  key: form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.lecture case final lecture?)
-                        Text(
-                          '${lecture.section.subject.label} · الشعبة ${lecture.section.number}',
-                        )
-                      else
-                        LabeledField(
-                          label: 'الشعبة',
-                          field: DropdownButtonFormField<int>(
-                            key: const Key('lecture-section'),
-                            isExpanded: true,
-                            isDense: false,
-                            itemHeight: null,
-                            items: [
-                              for (final s
-                                  in widget.provider.schedule!.sections)
-                                DropdownMenuItem(
-                                  value: s.id,
-                                  child: Text(
-                                    '${s.subject.label} · الشعبة ${s.number}\n${s.instructor.label}\n${s.semester} · \u2066${s.academicYear}\u2069',
+  Widget build(BuildContext context) => PopScope(
+    // Leaving in mid-save would make the save close the page below as well.
+    canPop: !busy,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(widget.lecture == null ? 'إنشاء محاضرة' : 'تعديل المحاضرة'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: SoftCard(
+                child: AbsorbPointer(
+                  absorbing: busy,
+                  child: Form(
+                    key: form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.lecture case final lecture?)
+                          Text(
+                            '${lecture.section.subject.label} · الشعبة ${lecture.section.number}',
+                          )
+                        else
+                          LabeledField(
+                            label: 'الشعبة',
+                            field: DropdownButtonFormField<int>(
+                              key: const Key('lecture-section'),
+                              isExpanded: true,
+                              isDense: false,
+                              itemHeight: null,
+                              items: [
+                                for (final s
+                                    in widget.provider.schedule!.sections)
+                                  DropdownMenuItem(
+                                    value: s.id,
+                                    child: Text(
+                                      '${s.subject.label} · الشعبة ${s.number}\n${s.instructor.label}\n${s.semester} · \u2066${s.academicYear}\u2069',
+                                    ),
                                   ),
-                                ),
-                            ],
-                            onChanged: (id) => section = id,
-                            validator: (id) =>
-                                id == null ? 'اختر الشعبة' : null,
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      _input(
-                        'date',
-                        'تاريخ المحاضرة',
-                        date,
-                        LectureInput.dateError,
-                      ),
-                      const SizedBox(height: 16),
-                      _input(
-                        'start',
-                        'وقت البداية',
-                        start,
-                        LectureInput.timeError,
-                      ),
-                      const SizedBox(height: 16),
-                      _input(
-                        'end',
-                        'وقت النهاية',
-                        end,
-                        (value) =>
-                            LectureInput.timeError(value, start: start.text),
-                      ),
-                      const SizedBox(height: 16),
-                      LabeledField(
-                        label: 'موضوع المحاضرة (اختياري)',
-                        field: TextFormField(
-                          key: const Key('lecture-topic'),
-                          controller: topic,
-                        ),
-                      ),
-                      if (error != null)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                              ],
+                              onChanged: (id) => section = id,
+                              validator: (id) =>
+                                  id == null ? 'اختر الشعبة' : null,
                             ),
                           ),
+                        const SizedBox(height: 16),
+                        _input(
+                          'date',
+                          'تاريخ المحاضرة',
+                          date,
+                          LectureInput.dateError,
                         ),
-                      const SizedBox(height: 20),
-                      FilledButton.icon(
-                        key: const Key('save-lecture'),
-                        onPressed: busy ? null : _save,
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(busy ? 'جارٍ الحفظ…' : 'حفظ المحاضرة'),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        _input(
+                          'start',
+                          'وقت البداية',
+                          start,
+                          LectureInput.timeError,
+                        ),
+                        const SizedBox(height: 16),
+                        _input(
+                          'end',
+                          'وقت النهاية',
+                          end,
+                          (value) =>
+                              LectureInput.timeError(value, start: start.text),
+                        ),
+                        const SizedBox(height: 16),
+                        LabeledField(
+                          label: 'موضوع المحاضرة (اختياري)',
+                          field: TextFormField(
+                            key: const Key('lecture-topic'),
+                            controller: topic,
+                          ),
+                        ),
+                        if (error != null)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              error!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 20),
+                        FilledButton.icon(
+                          key: const Key('save-lecture'),
+                          onPressed: busy ? null : _save,
+                          icon: const Icon(Icons.save_outlined),
+                          label: Text(busy ? 'جارٍ الحفظ…' : 'حفظ المحاضرة'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

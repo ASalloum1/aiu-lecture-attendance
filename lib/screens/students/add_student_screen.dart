@@ -139,7 +139,12 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
             keyboard: TextInputType.emailAddress,
             validate: Validators.email,
           ),
-          _field('phone', 'رقم الهاتف', keyboard: TextInputType.phone),
+          _field(
+            'phone',
+            'رقم الهاتف',
+            keyboard: TextInputType.phone,
+            validate: Validators.phone,
+          ),
           _field('department', 'القسم'),
           _field(
             'year',
@@ -152,11 +157,14 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
           ),
           const SizedBox(height: 24),
           if (_error != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             ),
           FilledButton(

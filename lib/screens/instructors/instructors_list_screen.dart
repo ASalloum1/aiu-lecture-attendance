@@ -240,11 +240,16 @@ class _InstructorFormState extends State<_InstructorForm> {
             _field('specialization', 'التخصص (اختياري)', _specialization),
             const SizedBox(height: 24),
             if (_error != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               ),
             FilledButton(

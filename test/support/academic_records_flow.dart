@@ -48,9 +48,14 @@ void academicRecordsFlowTests() {
 
   Future<void> enter(WidgetTester tester, String name, String value) async {
     await waitFor(tester, key(name));
+    // Focus the field first. Android's real keyboard otherwise may put the
+    // old text back.
     await tester.ensureVisible(key(name));
+    await tester.pumpAndSettle();
+    await tester.tap(key(name));
+    await tester.pumpAndSettle();
     await tester.enterText(key(name), value);
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   /// Signs in and opens a page from the Drawer.

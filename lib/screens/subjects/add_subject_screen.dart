@@ -122,11 +122,14 @@ class _AddSubjectScreenState extends State<AddSubjectScreen> {
           _field('department', 'القسم (اختياري)', _department, null),
           const SizedBox(height: 24),
           if (_error != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             ),
           FilledButton(
