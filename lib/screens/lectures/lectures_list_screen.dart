@@ -52,35 +52,103 @@ class _LecturesListScreenState extends State<LecturesListScreen> {
     ),
   );
 
-  void _details(Lecture l) {
-    final s = l.section;
-    showDialog<void>(
+  Future<void> _cancel(BuildContext context, Lecture lecture) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تفاصيل المحاضرة'),
-        scrollable: true,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${s.subject.label} · الشعبة ${s.number}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text('${s.semester} · \u2066${s.academicYear}\u2069'),
-            Text(s.instructor.label),
-            const Divider(height: 24),
-            Text('التاريخ: \u2066${l.date}\u2069'),
-            Text('الوقت: ${l.timeRange}'),
-            Text('الحالة: ${l.statusLabel}'),
-            if (l.topic != null) Text('الموضوع: ${l.topic}'),
-          ],
+        title: const Text('هل تريد إلغاء المحاضرة؟'),
+        content: const Text(
+          'سيبقى سجل المحاضرة في الجدول، ولن يُسمح بتسجيل الحضور لها.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إغلاق'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('تراجع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('تأكيد الإلغاء'),
           ),
         ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await provider.cancel(lecture);
+    } catch (error) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(
+            error is LectureException
+                ? error.message
+                : 'تعذر إلغاء المحاضرة. حاول مرة أخرى.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  void _details(int id) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => ListenableBuilder(
+        listenable: provider,
+        builder: (context, _) {
+          final l = provider.schedule!.lectures.firstWhere(
+            (item) => item.id == id,
+          );
+          final s = l.section;
+          return AlertDialog(
+            title: const Text('تفاصيل المحاضرة'),
+            scrollable: true,
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${s.subject.label} · الشعبة ${s.number}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text('${s.semester} · \u2066${s.academicYear}\u2069'),
+                Text(s.instructor.label),
+                const Divider(height: 24),
+                Text('التاريخ: \u2066${l.date}\u2069'),
+                Text('الوقت: ${l.timeRange}'),
+                Text('الحالة: ${l.statusLabel}'),
+                if (l.topic != null) Text('الموضوع: ${l.topic}'),
+              ],
+            ),
+            actions: [
+              if (provider.canManage && l.status == 'scheduled') ...[
+                FilledButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AddLectureScreen(provider: provider, lecture: l),
+                    ),
+                  ),
+                  child: const Text('تعديل المحاضرة'),
+                ),
+                TextButton(
+                  onPressed: () => _cancel(context, l),
+                  child: const Text('إلغاء المحاضرة'),
+                ),
+              ],
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('إغلاق'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -103,7 +171,7 @@ class _LecturesListScreenState extends State<LecturesListScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (provider.canCreate) ...[
+          if (provider.canManage) ...[
             if (data.sections.isEmpty)
               const Text('لا توجد شعب متاحة لإنشاء محاضرة.')
             else
@@ -148,7 +216,7 @@ class _LecturesListScreenState extends State<LecturesListScreen> {
               instructor: provider.instructor,
             ),
           ),
-          if (provider.canCreate) ...[
+          if (provider.canManage) ...[
             const SizedBox(height: 12),
             _filter<int>(
               'instructor',
@@ -186,7 +254,7 @@ class _LecturesListScreenState extends State<LecturesListScreen> {
                 '${l.section.subject.label} · الشعبة ${l.section.number}\n${l.section.instructor.label}\n\u2066${l.date}\u2069 · ${l.timeRange}\n${l.statusLabel}',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _details(l),
+              onTap: () => _details(l.id),
             ),
             const Divider(),
           ],

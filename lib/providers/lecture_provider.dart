@@ -13,7 +13,7 @@ class LectureProvider extends ChangeNotifier {
   bool loading = true;
   String? day;
   int? subject, instructor;
-  bool get canCreate => switch (_dao.auth.currentUser?.role) {
+  bool get canManage => switch (_dao.auth.currentUser?.role) {
     UserRole.admin || UserRole.registrar => true,
     _ => false,
   };
@@ -45,21 +45,34 @@ class LectureProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> create({
+  Future<void> save({
+    int? lectureId,
     required int sectionId,
     required String date,
     required String start,
     required String end,
     required String topic,
   }) async {
-    _schedule = await _dao.create(
+    _schedule = await _dao.save(
+      lectureId: lectureId,
       sectionId: sectionId,
       date: date,
       start: start,
       end: end,
       topic: topic,
     );
-    if (!_disposed) filter();
+    if (_disposed) return;
+    if (lectureId == null) {
+      filter();
+    } else {
+      if (day != null) day = LectureInput.normalize(date);
+      notifyListeners();
+    }
+  }
+
+  Future<void> cancel(Lecture lecture) async {
+    _schedule = await _dao.cancel(lecture);
+    if (!_disposed) notifyListeners();
   }
 
   @override
