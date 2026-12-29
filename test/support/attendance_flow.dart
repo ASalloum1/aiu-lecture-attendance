@@ -91,6 +91,10 @@ void attendanceFlowTests() {
   });
   tearDown(() => db.close());
 
+  Map<int, AttendanceStatus> all(AttendanceStatus status) => {
+    for (final student in students) student: status,
+  };
+
   Finder key(String name) => find.byKey(Key(name));
 
   Future<void> tap(WidgetTester tester, Finder target) async {
@@ -133,6 +137,29 @@ void attendanceFlowTests() {
       row['student_id'] as int: row['attendance_status'] as String,
   };
 
+  Future<void> pick(WidgetTester tester, String button, DateTime date) async {
+    final dialog = find.byType(DatePickerDialog);
+    await tap(tester, key(button));
+    await tester.pumpAndSettle();
+    final words = MaterialLocalizations.of(tester.element(dialog));
+    await tester.tap(find.byTooltip(words.inputDateModeButtonLabel));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      words.formatCompactDate(date),
+    );
+    await tester.tap(find.text(words.okButtonLabel));
+    await tester.pumpAndSettle();
+  }
+
+  void expectRecords(String page, int count) => expect(
+    page == 'reports'
+        ? stat('count-present', '$count')
+        : find.text('السجلات ($count)'),
+    findsOneWidget,
+    reason: page,
+  );
+
   testWidgets(
     'committed attendance stays successful if the roster becomes unavailable',
     (tester) async {
@@ -156,6 +183,44 @@ void attendanceFlowTests() {
           for (final id in students) id: 'present',
         });
         expect(find.text('تم حفظ الحضور بنجاح.'), findsOneWidget);
+      });
+    },
+  );
+
+  testWidgets(
+    'dashboard, lecture, status and student filters reflect stored rows',
+    (tester) async {
+      await tester.runAsync(() async {
+        final auth = await open(tester, 'admin');
+        await waitFor(tester, key('stat-sections'));
+        expect(stat('stat-sections', '2'), findsOneWidget);
+        expect(stat('stat-subjects', '1'), findsOneWidget);
+        expect(find.text('البرمجة (CS1) · الشعبة 1'), findsOneWidget);
+        final service = AttendanceService(auth.service);
+        await service.save(lecture, {
+          ...all(AttendanceStatus.present),
+          students.first: AttendanceStatus.absent,
+        });
+        await service.save(earlier, all(AttendanceStatus.absent));
+        Future<void> choose(String field, Finder option) async {
+          await tap(tester, key('$field-null'));
+          await tester.pumpAndSettle();
+          await tap(tester, option.last);
+          await tester.pumpAndSettle();
+        }
+
+        await go(tester, 'attendance-history');
+        await choose(
+          'history-lecture',
+          find.textContaining('2026-01-10').hitTestable(),
+        );
+        expect(find.text('السجلات (3)'), findsOneWidget);
+        await choose('history-status', find.text('حاضر').hitTestable());
+        expect(find.text('لا توجد نتائج مطابقة.'), findsOneWidget);
+        await go(tester, 'reports');
+        await choose('report-student', find.text('بشرى (1002)'));
+        expect(stat('count-present', '1'), findsOneWidget);
+        expect(stat('count-absent', '1'), findsOneWidget);
       });
     },
   );
@@ -232,7 +297,7 @@ void attendanceFlowTests() {
       expect(stat('count-present', '3'), findsOneWidget);
       await tap(tester, key('report-subject-null'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('البرمجة').last);
+      await tester.tap(find.text('البرمجة (CS1)').last);
       await tester.pumpAndSettle();
       await tap(tester, key('absent-${students[0]}'));
       await tester.pumpAndSettle();
@@ -269,10 +334,6 @@ void attendanceFlowTests() {
       return holding;
     };
   }
-
-  Map<int, AttendanceStatus> all(AttendanceStatus status) => {
-    for (final student in students) student: status,
-  };
 
   test('logging out before a waiting save starts writes nothing', () async {
     for (final loginAgain in [false, true]) {
@@ -383,7 +444,7 @@ void attendanceFlowTests() {
     await tester.runAsync(() async {
       await db.insert('subjects', {
         'subject_code': 'CS2',
-        'subject_name': 'الشبكات',
+        'subject_name': 'البرمجة',
       });
       await db.insert('attendance', {
         'lecture_id': lecture,
@@ -403,10 +464,10 @@ void attendanceFlowTests() {
         'subjects',
         where: "subject_code = 'CS1'",
       )).single['id'];
-      await choose('null', 'البرمجة');
+      await choose('null', 'البرمجة (CS1)');
       expect(stat('count-absent', '1'), findsOneWidget);
       expect(key('absent-${students[0]}'), findsOneWidget);
-      await choose('$subject', 'الشبكات');
+      await choose('$subject', 'البرمجة (CS2)');
       expect(find.text('لا توجد سجلات حضور مطابقة.'), findsOneWidget);
       expect(find.text('لا يوجد غياب مسجل.'), findsOneWidget);
       expect(key('count-absent'), findsNothing);
@@ -449,22 +510,8 @@ void attendanceFlowTests() {
       }
 
       final dialog = find.byType(DatePickerDialog);
-      Future<void> pick(String button, DateTime date) async {
-        await tap(tester, key(button));
-        await tester.pumpAndSettle();
-        final words = MaterialLocalizations.of(tester.element(dialog));
-        await tester.tap(find.byTooltip(words.inputDateModeButtonLabel));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(of: dialog, matching: find.byType(TextField)),
-          words.formatCompactDate(date),
-        );
-        await tester.tap(find.text(words.okButtonLabel));
-        await tester.pumpAndSettle();
-      }
-
       Future<void> pickRejected(String button, DateTime date) async {
-        await pick(button, date);
+        await pick(tester, button, date);
         final words = MaterialLocalizations.of(tester.element(dialog));
         expect(find.text(words.dateOutOfRangeLabel), findsOneWidget);
         await tester.tap(find.text(words.cancelButtonLabel));
@@ -479,35 +526,29 @@ void attendanceFlowTests() {
       await open(tester, 'admin');
       for (final page in ['attendance-history', 'reports']) {
         await go(tester, page);
-        void expectRecords(int count) => expect(
-          page == 'reports'
-              ? stat('count-present', '$count')
-              : find.text('السجلات ($count)'),
-          findsOneWidget,
-          reason: page,
-        );
-        await waitFor(tester, key('period-from'));
-        expectRecords(3);
 
-        await pick('period-from', DateTime(9999, 12, 31));
-        expectRecords(1);
+        await waitFor(tester, key('period-from'));
+        expectRecords(page, 3);
+
+        await pick(tester, 'period-from', DateTime(9999, 12, 31));
+        expectRecords(page, 1);
         await clear();
-        await pick('period-to', DateTime(1));
-        expectRecords(1);
+        await pick(tester, 'period-to', DateTime(1));
+        expectRecords(page, 1);
         await clear();
 
         // A period that ends before it starts is refused from both sides.
-        await pick('period-from', DateTime(2026, 1, 10));
-        expectRecords(2);
+        await pick(tester, 'period-from', DateTime(2026, 1, 10));
+        expectRecords(page, 2);
         await pickRejected('period-to', DateTime(2026, 1, 9));
-        expectRecords(2);
+        expectRecords(page, 2);
         await clear();
-        await pick('period-to', DateTime(2026, 1, 10));
-        expectRecords(2);
+        await pick(tester, 'period-to', DateTime(2026, 1, 10));
+        expectRecords(page, 2);
         await pickRejected('period-from', DateTime(2026, 1, 11));
-        expectRecords(2);
+        expectRecords(page, 2);
         await clear();
-        expectRecords(3);
+        expectRecords(page, 3);
       }
     });
   });
@@ -634,36 +675,19 @@ void attendanceFlowTests() {
       ]) {
         await go(tester, page);
         await waitFor(tester, key('period-to'));
-        void expectRecords(int count) => expect(
-          page == 'reports'
-              ? stat('count-present', '$count')
-              : find.text('السجلات ($count)'),
-          findsOneWidget,
-          reason: page,
-        );
-        expectRecords(4);
+
+        expectRecords(page, 4);
         await tap(tester, key('$field-null'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('الشبكات').last);
+        await tester.tap(find.text('الشبكات (CS2)').last);
         await tester.pumpAndSettle();
-        expectRecords(2);
+        expectRecords(page, 2);
 
-        await tap(tester, key('period-to'));
-        await tester.pumpAndSettle();
-        final dialog = find.byType(DatePickerDialog);
-        final words = MaterialLocalizations.of(tester.element(dialog));
-        await tester.tap(find.byTooltip(words.inputDateModeButtonLabel));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.descendant(of: dialog, matching: find.byType(TextField)),
-          words.formatCompactDate(DateTime(2026, 1, 31)),
-        );
-        await tester.tap(find.text(words.okButtonLabel));
-        await tester.pumpAndSettle();
-        expectRecords(1);
+        await pick(tester, 'period-to', DateTime(2026, 1, 31));
+        expectRecords(page, 1);
         await tap(tester, find.text('كل التواريخ'));
         await tester.pumpAndSettle();
-        expectRecords(2);
+        expectRecords(page, 2);
       }
     });
   });

@@ -50,7 +50,7 @@ class SearchField extends StatelessWidget {
 }
 
 /// Labelled drop-down filter whose first choice means "all".
-class OptionField extends StatelessWidget {
+class OptionField<T extends Object> extends StatelessWidget {
   const OptionField({
     super.key,
     required this.name,
@@ -60,23 +60,23 @@ class OptionField extends StatelessWidget {
     required this.onChanged,
   });
   final String name, label;
-  final Map<int, String> options;
-  final int? value;
-  final ValueChanged<int?> onChanged;
+  final Map<T, String> options;
+  final T? value;
+  final ValueChanged<T?> onChanged;
 
   @override
   Widget build(BuildContext context) => LabeledField(
     label: label,
-    field: DropdownButtonFormField<int?>(
+    field: DropdownButtonFormField<T>(
       // A new key rebuilds the field when the value is changed from outside.
       key: ValueKey('$name-$value'),
       initialValue: options.containsKey(value) ? value : null,
       isExpanded: true,
       itemHeight: null,
       items: [
-        const DropdownMenuItem<int?>(value: null, child: Text('الكل')),
+        DropdownMenuItem<T>(child: const Text('الكل')),
         for (final option in options.entries)
-          DropdownMenuItem<int?>(value: option.key, child: Text(option.value)),
+          DropdownMenuItem<T>(value: option.key, child: Text(option.value)),
       ],
       onChanged: onChanged,
     ),

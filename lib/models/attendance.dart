@@ -1,3 +1,5 @@
+import 'subject.dart';
+
 /// The four states allowed by the attendance table, with their Arabic names.
 enum AttendanceStatus {
   present('حاضر'),
@@ -40,7 +42,7 @@ class LectureInfo {
     status: row['lecture_status'] as String,
     topic: row['topic'] as String?,
     subjectId: row['subject_id'] as int,
-    subject: row['subject_name'] as String,
+    subject: Subject.fromRow(row).label,
     section: row['section_number'] as String,
   );
 }

@@ -25,7 +25,8 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   final _search = TextEditingController();
   List<LectureInfo> _lectures = [];
   List<AttendanceRecord>? _records;
-  int? _subject, _lecture, _status;
+  int? _subject, _lecture;
+  AttendanceStatus? _status;
   Period _period = allDates;
   String? _error;
 
@@ -65,7 +66,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   bool _matches(AttendanceRecord record) {
     final query = _search.text.trim().toLowerCase();
     return _lectureMatches(record.lecture) &&
-        (_status == null || record.status.index == _status) &&
+        (_status == null || record.status == _status) &&
         (record.studentName.toLowerCase().contains(query) ||
             record.studentNumber.toLowerCase() == query);
   }
@@ -166,8 +167,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
           name: 'history-status',
           label: 'الحالة',
           options: {
-            for (final status in AttendanceStatus.values)
-              status.index: status.label,
+            for (final status in AttendanceStatus.values) status: status.label,
           },
           value: _status,
           onChanged: (value) => setState(() => _status = value),

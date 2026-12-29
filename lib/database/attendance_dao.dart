@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/attendance.dart';
+import '../models/subject.dart';
 
 /// All SQL for attendance. [instructorUserId] limits results to the sections
 /// taught by that instructor; null means every section.
@@ -11,7 +12,7 @@ class AttendanceDao {
   static const _lectureColumns = '''
     l.id AS lecture_id, l.lecture_date, l.start_time, l.end_time, l.topic,
     l.status AS lecture_status, sec.section_number,
-    sub.id AS subject_id, sub.subject_name''';
+    sub.id AS subject_id, sub.subject_name, sub.subject_code''';
 
   // A lecture belongs to a section, which has a subject and an instructor.
   static const _lectureJoins = '''
@@ -58,15 +59,15 @@ class AttendanceDao {
     return rows.map(RosterEntry.fromRow).toList();
   }
 
-  /// Every subject's name by id, including those without attendance.
+  /// Include the code because different subjects may share a name.
   Future<Map<int, String>> subjects() async {
-    final rows = await database.query(
-      'subjects',
-      columns: ['id', 'subject_name'],
-      orderBy: 'subject_name, id',
-    );
+    final rows = await database.rawQuery('''
+      SELECT id AS subject_id, subject_name, subject_code
+      FROM subjects ORDER BY subject_name, subject_code
+    ''');
     return {
-      for (final row in rows) row['id'] as int: row['subject_name'] as String,
+      for (final subject in rows.map(Subject.fromRow))
+        subject.id: subject.label,
     };
   }
 
