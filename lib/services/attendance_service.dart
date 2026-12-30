@@ -2,7 +2,6 @@ import '../database/attendance_dao.dart';
 import '../models/attendance.dart';
 import '../models/user.dart';
 import '../utils/constants.dart';
-import '../utils/date_helpers.dart';
 import 'auth_service.dart';
 
 /// The rules around attendance: who may see or change it, and when.
@@ -47,9 +46,8 @@ class AttendanceService {
     });
   }
 
-  /// FR22: the lecture must exist, be yours, not be cancelled, and its day
-  /// must have come.
-  Future<void> _checkLecture(
+  /// FR22: the lecture must exist, be yours and not be cancelled.
+  Future<LectureInfo> _checkLecture(
     AttendanceDao dao,
     User user,
     int lectureId,
@@ -66,9 +64,7 @@ class AttendanceService {
     if (found.single.cancelled) {
       throw const AttendanceException('لا يمكن تسجيل الحضور لمحاضرة ملغاة.');
     }
-    if (found.single.date.compareTo(isoDate(DateTime.now())) > 0) {
-      throw const AttendanceException('لا يمكن تسجيل الحضور قبل يوم المحاضرة.');
-    }
+    return found.single;
   }
 
   Future<List<RosterEntry>> roster(int lectureId) {
@@ -91,7 +87,12 @@ class AttendanceService {
     return auth.database.transaction((txn) async {
       _checkSession(user);
       final dao = AttendanceDao(txn);
-      await _checkLecture(dao, user, lectureId);
+      final lecture = await _checkLecture(dao, user, lectureId);
+      if (lecture.isFuture) {
+        throw const AttendanceException(
+          'لا يمكن تسجيل الحضور قبل يوم المحاضرة.',
+        );
+      }
       final registered = {
         for (final entry in await dao.roster(lectureId)) entry.studentId,
       };

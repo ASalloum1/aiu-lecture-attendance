@@ -261,6 +261,7 @@ void safetyRulesFlowTests() {
         find.text('لا يمكن تسجيل الحضور قبل يوم المحاضرة.'),
       );
       expect(key('attendance-save'), findsNothing);
+      expect(find.text('أحمد'), findsOneWidget);
     });
   }, timeout: _slow);
 

@@ -69,7 +69,9 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
           else ...[
             if (_attendance.roster.isEmpty && _attendance.error == null)
               const Text('لا يوجد طلاب مسجلون في هذه الشعبة.'),
-            if (_attendance.alreadySaved)
+            if (widget.lecture.isFuture && _attendance.error == null)
+              const Text('لا يمكن تسجيل الحضور قبل يوم المحاضرة.')
+            else if (_attendance.alreadySaved)
               const Text('الحضور محفوظ لهذه المحاضرة ويمكنك تعديله.'),
             for (final entry in _attendance.roster) ...[
               const Divider(height: 24),
@@ -79,7 +81,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
               AttendanceStatusPicker(
                 studentId: entry.studentId,
                 value: _attendance.states[entry.studentId],
-                onChanged: _attendance.saving
+                onChanged: _attendance.saving || widget.lecture.isFuture
                     ? null
                     : (status) => _attendance.mark(entry.studentId, status),
               ),
@@ -92,7 +94,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
               _attendance.success!,
               Theme.of(context).colorScheme.primary,
             ),
-          if (_attendance.roster.isNotEmpty)
+          if (_attendance.roster.isNotEmpty && !widget.lecture.isFuture)
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: FilledButton.icon(
