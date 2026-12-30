@@ -205,6 +205,7 @@ void academicRecordsFlowTests() {
         expect(await db.query('enrollments'), hasLength(1));
 
         await tap(tester, key('student-active'));
+        await waitFor(tester, find.textContaining('سجلات الحضور السابقة'));
         await tap(tester, key('confirm-yes'));
         await waitFor(tester, find.text('الحالة: معطّل'));
         expect((await db.query('students')).single['is_active'], 0);

@@ -7,8 +7,10 @@ import 'package:aiu_lecture_attendance/database/section_dao.dart';
 import 'package:aiu_lecture_attendance/main.dart';
 import 'package:aiu_lecture_attendance/models/attendance.dart';
 import 'package:aiu_lecture_attendance/models/lecture.dart';
+import 'package:aiu_lecture_attendance/models/student.dart';
 import 'package:aiu_lecture_attendance/models/user.dart';
 import 'package:aiu_lecture_attendance/providers/auth_provider.dart';
+import 'package:aiu_lecture_attendance/providers/student_provider.dart';
 import 'package:aiu_lecture_attendance/services/attendance_service.dart';
 import 'package:aiu_lecture_attendance/utils/date_helpers.dart';
 import 'package:aiu_lecture_attendance/utils/validators.dart';
@@ -279,6 +281,46 @@ void safetyRulesFlowTests() {
     expect(await db.query('users'), hasLength(6));
   }, timeout: _slow);
 
+  test('legacy student numbers remain unique', () async {
+    final provider = StudentProvider((await admin()).service);
+    addTearDown(provider.dispose);
+    await db.insert('students', {
+      'student_number': '١٠٠١',
+      'full_name': 'أحمد',
+    });
+    await expectLater(
+      provider.save(const Student(name: 'سارة', number: '1001')),
+      throwsA(isA<StudentException>()),
+    );
+    expect(await db.query('students'), hasLength(1));
+  }, timeout: _slow);
+
+  test('logout cancels queued student writes', () async {
+    final auth = await admin();
+    final provider = StudentProvider(auth.service);
+    addTearDown(provider.dispose);
+    final id = await db.insert('students', {
+      'student_number': '1',
+      'full_name': 'أحمد',
+    });
+    final release = Completer<void>();
+    final held = db.transaction((_) => release.future);
+    final rejected = throwsA(isA<StudentException>());
+    final checks = [
+      expectLater(
+        provider.save(const Student(name: 'سارة', number: '2')),
+        rejected,
+      ),
+      expectLater(provider.setActive(id, active: false), rejected),
+      expectLater(provider.delete(id), rejected),
+    ];
+    auth.logout();
+    release.complete();
+    await held;
+    await Future.wait(checks);
+    expect((await db.query('students')).single['is_active'], 1);
+  }, timeout: _slow);
+
   test('sections need a real academic year and one form of digits', () async {
     final dao = SectionDao((await admin()).service);
     Future<void> create(String number, String year) => dao.create(
@@ -317,7 +359,7 @@ void safetyRulesFlowTests() {
     for (final good in ['', '0912345678', '+963 11 123-4567', '٠٩١٢٣٤٥٦٧٨']) {
       expect(Validators.phone(good), isNull, reason: good);
     }
-    for (final bad in ['abc', '09abc45678', '12', '+']) {
+    for (final bad in ['abc', '09abc45678', '12', '+', '1----', '1((((']) {
       expect(Validators.phone(bad), isNotNull, reason: bad);
     }
     expect(searchText(' أحْمَد '), searchText('احمد'));

@@ -41,7 +41,11 @@ class StudentProvider extends ChangeNotifier {
     if (user == null || !AppDestination.students.allows(user.role)) {
       throw const StudentException('ليس لديك صلاحية لإدارة الطلاب.');
     }
-    return StudentDao(_auth.database);
+    return StudentDao(_auth.database, () {
+      if (!identical(_auth.currentUser, user)) {
+        throw const StudentException('انتهت الجلسة. لم يتم حفظ التغييرات.');
+      }
+    });
   }
 
   void search(String value) {

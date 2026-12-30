@@ -94,7 +94,7 @@ class _StudentDetailsScreenState extends State<StudentDetailsScreen> {
       title: activate ? 'تفعيل الطالب' : 'تعطيل الطالب',
       message: activate
           ? 'سيظهر ${widget.student.name} مجدداً عند التسجيل والحضور.'
-          : 'لن يظهر ${widget.student.name} عند التسجيل والحضور، وتبقى سجلاته محفوظة.',
+          : 'لن تتمكّن من تسجيل ${widget.student.name} في شعبة جديدة أو إضافة حضور جديد له. تبقى سجلات الحضور السابقة متاحة.',
     );
     if (!confirmed || !mounted) return;
     await _run(() => widget.provider.setActive(_id, active: activate));

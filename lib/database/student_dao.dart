@@ -5,8 +5,16 @@ import '../models/section.dart';
 import '../models/student.dart';
 
 class StudentDao {
-  StudentDao(this.database);
+  StudentDao(this.database, this._checkSession);
   final Database database;
+  final void Function() _checkSession;
+
+  Future<void> _write(Future<void> Function(Transaction) action) =>
+      database.transaction((txn) async {
+        _checkSession();
+        await action(txn);
+        _checkSession();
+      });
 
   Future<List<Student>> list() async {
     final rows = await database.query(
@@ -18,32 +26,29 @@ class StudentDao {
 
   /// Adds a new student, or updates the saved one when it has an id
   /// (FR6, FR8).
-  Future<void> save(Student student) => database.transaction((txn) async {
+  Future<void> save(Student student) => _write((txn) async {
     // Ids start at 1, so 0 matches nobody when the student is new.
     final id = student.id ?? 0;
     // ١٠٠١ and 1001 are the same number, so store one form.
     final number = LectureInput.normalize(student.number);
     final existing = await txn.query(
       'students',
-      columns: ['id'],
-      where: 'student_number = ? AND id <> ?',
-      whereArgs: [number, id],
-      limit: 1,
+      columns: ['student_number', 'email'],
+      where: 'id <> ?',
+      whereArgs: [id],
     );
-    if (existing.isNotEmpty) {
+    // Older databases may still contain Arabic digits.
+    if (existing.any(
+      (row) =>
+          LectureInput.normalize(row['student_number'] as String) == number,
+    )) {
       throw const StudentException('الرقم الجامعي مستخدم بالفعل');
     }
     final email = student.email;
     if (email != null && email.isNotEmpty) {
-      final addresses = await txn.query(
-        'students',
-        columns: ['email'],
-        where: 'email IS NOT NULL AND id <> ?',
-        whereArgs: [id],
-      );
       final key = email.toLowerCase();
-      if (addresses.any(
-        (row) => (row['email'] as String).toLowerCase() == key,
+      if (existing.any(
+        (row) => (row['email'] as String?)?.toLowerCase() == key,
       )) {
         throw const StudentException('البريد الإلكتروني مستخدم بالفعل');
       }
@@ -66,7 +71,7 @@ class StudentDao {
   });
 
   /// FR9: only a student without enrollments or attendance can be deleted.
-  Future<void> delete(int id) => database.transaction((txn) async {
+  Future<void> delete(int id) => _write((txn) async {
     final linked = await txn.rawQuery(
       '''
       SELECT 1 FROM enrollments WHERE student_id = ?
@@ -84,14 +89,16 @@ class StudentDao {
   });
 
   /// FR9: the student's records stay as they are; only the flag changes.
-  Future<void> setActive(int id, {required bool active}) async => _found(
-    await database.update(
-      'students',
-      {'is_active': active ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [id],
-    ),
-  );
+  Future<void> setActive(int id, {required bool active}) => _write((txn) async {
+    _found(
+      await txn.update(
+        'students',
+        {'is_active': active ? 1 : 0},
+        where: 'id = ?',
+        whereArgs: [id],
+      ),
+    );
+  });
 
   /// FR10: the sections where the student is registered now.
   Future<List<Section>> sections(int studentId) async {

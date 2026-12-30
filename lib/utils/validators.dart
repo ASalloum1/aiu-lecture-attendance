@@ -30,7 +30,8 @@ abstract final class Validators {
   /// Optional; digits, with the usual + - ( ) and spaces.
   static String? phone(String? value) {
     final text = LectureInput.normalize(value ?? '');
-    return text.isEmpty || RegExp(r'^\+?[0-9][0-9 ()-]{4,}$').hasMatch(text)
+    final digits = text.replaceAll(RegExp(r'[ ()-]'), '');
+    return text.isEmpty || RegExp(r'^\+?[0-9]{5,}$').hasMatch(digits)
         ? null
         : 'أدخل رقم هاتف صحيحاً بالأرقام';
   }
