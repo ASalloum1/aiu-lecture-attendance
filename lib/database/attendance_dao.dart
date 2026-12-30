@@ -71,8 +71,16 @@ class AttendanceDao {
     };
   }
 
-  /// Saved attendance, newest lecture first.
-  Future<List<AttendanceRecord>> records({int? instructorUserId}) async {
+  /// Saved attendance, newest lecture first. [studentId] limits it to one
+  /// student.
+  Future<List<AttendanceRecord>> records({
+    int? instructorUserId,
+    int? studentId,
+  }) async {
+    final filters = [
+      if (instructorUserId != null) 'i.user_id = ?',
+      if (studentId != null) 's.id = ?',
+    ];
     final rows = await database.rawQuery(
       '''
       SELECT $_lectureColumns, s.id AS student_id, s.full_name,
@@ -81,10 +89,10 @@ class AttendanceDao {
       JOIN lectures l ON l.id = a.lecture_id
       JOIN students s ON s.id = a.student_id
       $_lectureJoins
-      ${instructorUserId == null ? '' : 'WHERE i.user_id = ?'}
+      ${filters.isEmpty ? '' : 'WHERE ${filters.join(' AND ')}'}
       ORDER BY l.lecture_date DESC, l.start_time DESC, s.full_name
       ''',
-      [?instructorUserId],
+      [?instructorUserId, ?studentId],
     );
     return rows.map(AttendanceRecord.fromRow).toList();
   }

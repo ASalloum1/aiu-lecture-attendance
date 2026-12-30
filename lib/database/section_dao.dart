@@ -2,11 +2,13 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/enrollment.dart';
 import '../models/instructor.dart';
+import '../models/lecture.dart';
 import '../models/student.dart';
 import '../models/section.dart';
 import '../models/subject.dart';
 import '../services/auth_service.dart';
 import '../utils/constants.dart';
+import '../utils/validators.dart';
 
 typedef SectionData = ({
   Map<int, String> subjects,
@@ -76,6 +78,8 @@ class SectionDao {
     if ([number, semester, year].any((value) => value.trim().isEmpty)) {
       throw const SectionException('أكمل بيانات الشعبة.');
     }
+    final yearError = Validators.academicYear(year);
+    if (yearError != null) throw SectionException(yearError);
     final valid = await txn.rawQuery(
       '''
       SELECT 1 FROM subjects m CROSS JOIN instructors i JOIN users u ON u.id=i.user_id
@@ -86,20 +90,40 @@ class SectionDao {
     if (valid.isEmpty) {
       throw const SectionException('تحقق من المادة والمدرس ثم أعد المحاولة.');
     }
+    final sectionNumber = LectureInput.normalize(number);
+    String yearKey(String value) =>
+        LectureInput.normalize(value).replaceAll('/', '-');
+    final academicYear = yearKey(year);
+    final existing = await txn.query(
+      'sections',
+      columns: ['section_number', 'academic_year'],
+      where: 'subject_id = ? AND semester = ?',
+      whereArgs: [subject, semester.trim()],
+    );
+    const duplicate = SectionException(
+      'هذه الشعبة مسجلة مسبقاً لهذه المادة والفترة الدراسية.',
+    );
+    if (existing.any(
+      (row) =>
+          LectureInput.normalize(row['section_number'] as String) ==
+              sectionNumber &&
+          yearKey(row['academic_year'] as String) == academicYear,
+    )) {
+      throw duplicate;
+    }
     _authorize();
     try {
       await txn.insert('sections', {
         'subject_id': subject,
         'instructor_id': instructor,
-        'section_number': number.trim(),
+        // One form for Arabic and English digits, so ١ and 1 are one section.
+        'section_number': sectionNumber,
         'semester': semester.trim(),
-        'academic_year': year.trim(),
+        'academic_year': academicYear,
       });
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
-        throw const SectionException(
-          'هذه الشعبة مسجلة مسبقاً لهذه المادة والفترة الدراسية.',
-        );
+        throw duplicate;
       }
       rethrow;
     }

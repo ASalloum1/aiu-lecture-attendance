@@ -1,3 +1,4 @@
+import '../utils/date_helpers.dart';
 import 'subject.dart';
 
 /// The four states allowed by the attendance table, with their Arabic names.
@@ -29,6 +30,7 @@ class LectureInfo {
   final String? topic;
 
   bool get cancelled => status == 'cancelled';
+  bool get isFuture => date.compareTo(isoDate(DateTime.now())) > 0;
   String get title => '$subject · الشعبة $section';
 
   // The isolate marks keep date and time in order inside right-to-left text.

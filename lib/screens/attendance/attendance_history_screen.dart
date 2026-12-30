@@ -5,6 +5,7 @@ import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_helpers.dart';
+import '../../utils/validators.dart';
 import '../../widgets/attendance_status_chip.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/search_field.dart';
@@ -64,11 +65,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
   /// Part of a name is enough, but a number must be complete: searching 1001
   /// must not show student 10010.
   bool _matches(AttendanceRecord record) {
-    final query = _search.text.trim().toLowerCase();
+    final query = searchText(_search.text);
     return _lectureMatches(record.lecture) &&
         (_status == null || record.status == _status) &&
-        (record.studentName.toLowerCase().contains(query) ||
-            record.studentNumber.toLowerCase() == query);
+        (searchText(record.studentName).contains(query) ||
+            searchText(record.studentNumber) == query);
   }
 
   /// FR27: pick the new state, confirm, then save over the same row.

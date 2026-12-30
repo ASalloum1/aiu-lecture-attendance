@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../models/lecture.dart';
 import '../../models/student.dart';
 import '../../providers/student_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/validators.dart';
 
+/// Adds a student, or edits [student] when one is given (FR6, FR8).
 class AddStudentScreen extends StatefulWidget {
   const AddStudentScreen({
     super.key,
     required this.provider,
     required this.onDone,
+    this.student,
   });
   final StudentProvider provider;
+  final Student? student;
   final ValueChanged<bool> onDone;
 
   @override
@@ -20,12 +24,24 @@ class AddStudentScreen extends StatefulWidget {
 
 class _AddStudentScreenState extends State<AddStudentScreen> {
   final _form = GlobalKey<FormState>();
-  final _values = <String, String>{};
+  late final _values = <String, String>{
+    if (widget.student case final student?) ...{
+      'number': student.number,
+      'name': student.name,
+      'email': ?student.email,
+      'phone': ?student.phone,
+      'department': ?student.department,
+      'year': ?student.year?.toString(),
+    },
+  };
   bool _busy = false;
   String? _error;
 
-  int? _parseYear(String? value) =>
-      int.tryParse(value?.trim() ?? '', radix: 10);
+  /// A year is four digits; Arabic digits are accepted too.
+  int? _parseYear(String? value) {
+    final text = LectureInput.normalize(value ?? '');
+    return RegExp(r'^[1-9][0-9]{3}$').hasMatch(text) ? int.parse(text) : null;
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -39,8 +55,9 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      await widget.provider.add(
+      await widget.provider.save(
         Student(
+          id: widget.student?.id,
           number: _values['number']!,
           name: _values['name']!,
           email: _values['email'],
@@ -73,6 +90,7 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
       label: label,
       field: TextFormField(
         key: Key('student-$key'),
+        initialValue: _values[key],
         enabled: !_busy,
         keyboardType: keyboard,
         textDirection: keyboard == null ? null : TextDirection.ltr,
@@ -98,52 +116,69 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Form(
-    key: _form,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PageHeading('إضافة طالب'),
-        const Text('الرقم الجامعي والاسم الكامل مطلوبان.'),
-        _field('number', 'الرقم الجامعي', validate: StudentProvider.number),
-        _field('name', 'الاسم الكامل', validate: Validators.fullName),
-        _field(
-          'email',
-          'البريد الإلكتروني',
-          keyboard: TextInputType.emailAddress,
-          validate: Validators.email,
-        ),
-        _field('phone', 'رقم الهاتف', keyboard: TextInputType.phone),
-        _field('department', 'القسم'),
-        _field(
-          'year',
-          'سنة الالتحاق',
-          keyboard: TextInputType.number,
-          validate: (v) =>
-              v != null && v.trim().isNotEmpty && _parseYear(v) == null
-              ? 'أدخل سنة الالتحاق بالأرقام'
-              : null,
-        ),
-        const SizedBox(height: 24),
-        if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+  Widget build(BuildContext context) => PopScope(
+    // The phone's Back button closes this view, but never in mid-save.
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_busy) widget.onDone(false);
+    },
+    child: Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeading(
+            widget.student == null ? 'إضافة طالب' : 'تعديل بيانات الطالب',
           ),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy
-              ? const CircularProgressIndicator(semanticsLabel: 'جارٍ الحفظ')
-              : const Text('حفظ الطالب'),
-        ),
-        TextButton(
-          onPressed: _busy ? null : () => widget.onDone(false),
-          child: const Text('إلغاء'),
-        ),
-      ],
+          const Text('الرقم الجامعي والاسم الكامل مطلوبان.'),
+          _field('number', 'الرقم الجامعي', validate: StudentProvider.number),
+          _field('name', 'الاسم الكامل', validate: Validators.fullName),
+          _field(
+            'email',
+            'البريد الإلكتروني',
+            keyboard: TextInputType.emailAddress,
+            validate: Validators.email,
+          ),
+          _field(
+            'phone',
+            'رقم الهاتف',
+            keyboard: TextInputType.phone,
+            validate: Validators.phone,
+          ),
+          _field('department', 'القسم'),
+          _field(
+            'year',
+            'سنة الالتحاق',
+            keyboard: TextInputType.number,
+            validate: (v) =>
+                v != null && v.trim().isNotEmpty && _parseYear(v) == null
+                ? 'أدخل سنة الالتحاق من أربعة أرقام'
+                : null,
+          ),
+          const SizedBox(height: 24),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: _busy
+                ? const CircularProgressIndicator(semanticsLabel: 'جارٍ الحفظ')
+                : const Text('حفظ الطالب'),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => widget.onDone(false),
+            child: const Text('إلغاء'),
+          ),
+        ],
+      ),
     ),
   );
 }
