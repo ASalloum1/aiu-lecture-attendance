@@ -335,6 +335,14 @@ void safetyRulesFlowTests() {
       await expectLater(create('9', bad), refused, reason: bad);
     }
     await expectLater(create('١', '٢٠٢٦-٢٠٢٧'), refused);
+    await db.update(
+      'sections',
+      {'section_number': '١', 'academic_year': '٢٠٢٦/٢٠٢٧'},
+      where: 'id=?',
+      whereArgs: [section],
+    );
+    await expectLater(create('1', '2026-2027'), refused);
+    await expectLater(create('2', '2026/2027'), refused);
     await create('٣', '٢٠٢٦-٢٠٢٧');
     final saved = (await db.query('sections', orderBy: 'id')).last;
     expect(saved['section_number'], '3');

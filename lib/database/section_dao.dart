@@ -90,21 +90,40 @@ class SectionDao {
     if (valid.isEmpty) {
       throw const SectionException('تحقق من المادة والمدرس ثم أعد المحاولة.');
     }
+    final sectionNumber = LectureInput.normalize(number);
+    String yearKey(String value) =>
+        LectureInput.normalize(value).replaceAll('/', '-');
+    final academicYear = yearKey(year);
+    final existing = await txn.query(
+      'sections',
+      columns: ['section_number', 'academic_year'],
+      where: 'subject_id = ? AND semester = ?',
+      whereArgs: [subject, semester.trim()],
+    );
+    const duplicate = SectionException(
+      'هذه الشعبة مسجلة مسبقاً لهذه المادة والفترة الدراسية.',
+    );
+    if (existing.any(
+      (row) =>
+          LectureInput.normalize(row['section_number'] as String) ==
+              sectionNumber &&
+          yearKey(row['academic_year'] as String) == academicYear,
+    )) {
+      throw duplicate;
+    }
     _authorize();
     try {
       await txn.insert('sections', {
         'subject_id': subject,
         'instructor_id': instructor,
         // One form for Arabic and English digits, so ١ and 1 are one section.
-        'section_number': LectureInput.normalize(number),
+        'section_number': sectionNumber,
         'semester': semester.trim(),
-        'academic_year': LectureInput.normalize(year),
+        'academic_year': academicYear,
       });
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
-        throw const SectionException(
-          'هذه الشعبة مسجلة مسبقاً لهذه المادة والفترة الدراسية.',
-        );
+        throw duplicate;
       }
       rethrow;
     }
